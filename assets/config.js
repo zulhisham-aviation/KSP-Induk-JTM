@@ -13,25 +13,41 @@ window.KSP_CONFIG = {
   HUBUNGI_EMEL: "sitiaishah@mohr.gov.my",
   HUBUNGI_TELEFON: "", // contoh: "03-8886 5000" — biarkan kosong jika tiada
 
-  // 4) Senarai kampus — sila lengkapkan / betulkan mengikut senarai rasmi
+  // 4) Senarai lokasi (rujukan: Lokasi Persijilan ISO 9001:2015 JTM)
   KAMPUS: [
     "Ibu Pejabat JTM",
+    "JMTI (Japan-Malaysia Technical Institute)",
+    "PROTON Institute (Institut Teknologi Automotif Termaju PROTON)",
     "ADTEC JTM Kampus Batu Pahat",
+    "ADTEC JTM Kampus Bintulu",
     "ADTEC JTM Kampus Bukit Katil",
+    "ADTEC JTM Kampus Ipoh",
     "ADTEC JTM Kampus Jerantut",
+    "ADTEC JTM Kampus Jitra",
+    "ADTEC JTM Kampus Kangar",
     "ADTEC JTM Kampus Kemaman",
     "ADTEC JTM Kampus Kepala Batas",
+    "ADTEC JTM Kampus Kota Bharu",
     "ADTEC JTM Kampus Kota Kinabalu",
+    "ADTEC JTM Kampus Kota Samarahan",
+    "ADTEC JTM Kampus Kuala Langat",
     "ADTEC JTM Kampus Kuala Lumpur",
+    "ADTEC JTM Kampus Kuala Terengganu",
+    "ADTEC JTM Kampus Kuantan",
     "ADTEC JTM Kampus Kulim",
+    "ADTEC JTM Kampus Labuan",
+    "ADTEC JTM Kampus Marang",
+    "ADTEC JTM Kampus Mersing",
+    "ADTEC JTM Kampus Miri",
+    "ADTEC JTM Kampus Nibong Tebal",
     "ADTEC JTM Kampus Pasir Gudang",
     "ADTEC JTM Kampus Pedas",
     "ADTEC JTM Kampus Perai",
+    "ADTEC JTM Kampus Sandakan",
     "ADTEC JTM Kampus Selandar",
-    "ADTEC JTM Kampus Senai",
     "ADTEC JTM Kampus Serian",
     "ADTEC JTM Kampus Shah Alam",
     "ADTEC JTM Kampus Taiping",
-    "JMTI"
+    "ADTEC JTM Kampus Tangkak"
   ]
 };
