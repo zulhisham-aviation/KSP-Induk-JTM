@@ -1,0 +1,143 @@
+/**
+ * BACKEND LAPORAN KSP — Google Apps Script
+ * Tampal kod ini dalam: Google Sheet > Extensions > Apps Script
+ *
+ * Langkah:
+ *  1. Pilih fungsi "setup" di atas, tekan Run, benarkan akses.
+ *     Kunci Admin akan dipaparkan dalam helaian "Tetapan".
+ *  2. Deploy > New deployment > Web app
+ *       Execute as : Me
+ *       Who has access : Anyone
+ *  3. Salin URL Web App (berakhir /exec) ke assets/config.js
+ */
+
+const SHEET_DATA = 'Hantaran';
+const SHEET_LOG = 'Log';
+const SHEET_SET = 'Tetapan';
+const TZ = 'Asia/Kuala_Lumpur';
+const CHUNK = 45000;  // had sel Google Sheet ialah 50,000 aksara
+const JSON_COLS = 4;
+
+// (Pilihan) e-mel makluman setiap kali kampus menghantar. Biarkan '' untuk tutup.
+const NOTIFY_EMAIL = '';
+
+const SUMMARY = [
+  ['pp1', 'Piagam Tawaran (%)'], ['pp2', 'Piagam Pengesahan (%)'], ['pp3', 'Piagam Surat KJP (%)'],
+  ['pp4', 'Piagam Sijil KJP (%)'], ['pp5', 'Piagam Aduan (%)'],
+  ['kpi1', 'KPI1 Pengambilan (%)'], ['kpi2', 'KPI2 Enrolmen (%)'], ['kpi3', 'KPI3 Peserta KJP (%)'],
+  ['kpi4', 'KPI4 Kelulusan Sijil (%)'], ['kpi5', 'KPI5 Persijilan Prof (%)'], ['kpi6', 'KPI6 Kebolehpasaran (%)'],
+  ['k1', 'SPePL (%)'], ['k2', 'SKPG (%)'], ['k3', 'KeLI (%)'], ['k4', 'IKON (%)'], ['k5', 'Penilaian KJP (%)'], ['k6', 'Pengesanan KJP (%)'],
+  ['jawatan', 'Pengisian Jawatan (%)'], ['kewangan', 'Perbelanjaan (%)'], ['rumusan', 'Rumusan SPK']
+];
+const BASE = ['No Rujukan', 'Kampus', 'Tahun', 'Penyedia', 'Jawatan', 'Emel', 'Telefon', 'Tarikh Hantar', 'Bil Hantaran'];
+const HEADERS = BASE.concat(SUMMARY.map(s => s[1])).concat(Array.from({ length: JSON_COLS }, (_, i) => 'DATA_JSON_' + (i + 1)));
+
+/* ---------------- Sediakan helaian & kunci admin ---------------- */
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHEET_DATA) || ss.insertSheet(SHEET_DATA);
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold').setBackground('#12305a').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setFrozenColumns(2);
+  let lg = ss.getSheetByName(SHEET_LOG) || ss.insertSheet(SHEET_LOG);
+  lg.getRange(1, 1, 1, 6).setValues([['Masa', 'No Rujukan', 'Kampus', 'Tahun', 'Penyedia', 'Emel']]).setFontWeight('bold');
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('ADMIN_KEY');
+  if (!key) { key = Utilities.getUuid().split('-').slice(0, 2).join('').toUpperCase(); props.setProperty('ADMIN_KEY', key); }
+  let st = ss.getSheetByName(SHEET_SET) || ss.insertSheet(SHEET_SET);
+  st.getRange('A1:B3').setValues([
+    ['Kunci Admin Dashboard', key],
+    ['Nota', 'JANGAN letak kunci ini dalam GitHub. Kongsi hanya dengan urus setia.'],
+    ['Tukar kunci', 'Jalankan fungsi tukarKunciAdmin()']
+  ]);
+  st.getRange('A1:A3').setFontWeight('bold');
+  Logger.log('Kunci Admin: ' + key);
+}
+
+function tukarKunciAdmin() {
+  PropertiesService.getScriptProperties().deleteProperty('ADMIN_KEY');
+  setup();
+}
+
+/* ---------------- Terima hantaran borang ---------------- */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const body = JSON.parse(e.postData.contents);
+    if (body.action !== 'submit') return out({ ok: false, error: 'Tindakan tidak sah' });
+    const d = body.data || {};
+    const kampus = String(d['asas.kampus'] || '').trim();
+    const tahun = Number(d['asas.tahun']);
+    if (!kampus || !tahun) return out({ ok: false, error: 'Nama kampus dan tahun wajib diisi' });
+    if (!d['asas.penyedia'] || !d['asas.emel']) return out({ ok: false, error: 'Nama penyedia dan e-mel wajib diisi' });
+
+    const json = JSON.stringify(d);
+    if (json.length > CHUNK * JSON_COLS) return out({ ok: false, error: 'Data terlalu besar. Sila ringkaskan teks panjang.' });
+    const parts = [];
+    for (let i = 0; i < JSON_COLS; i++) parts.push(json.substr(i * CHUNK, CHUNK));
+
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
+    if (!sh) return out({ ok: false, error: 'Helaian belum disediakan. Jalankan setup().' });
+    const last = sh.getLastRow();
+    const keys = last > 1 ? sh.getRange(2, 2, last - 1, 2).getValues() : [];
+    let idx = keys.findIndex(r => String(r[0]) === kampus && Number(r[1]) === tahun);
+    const now = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+    const updated = idx >= 0;
+    let ref, count = 1, rowNo;
+    if (updated) {
+      rowNo = idx + 2;
+      ref = sh.getRange(rowNo, 1).getValue();
+      count = Number(sh.getRange(rowNo, 9).getValue() || 0) + 1;
+    } else {
+      rowNo = last + 1;
+      ref = 'KSP' + tahun + '-' + ('00' + (rowNo - 1)).slice(-3);
+    }
+    const s = body.summary || {};
+    const row = [ref, kampus, tahun, safe(d['asas.penyedia']), safe(d['asas.jawatan']), safe(d['asas.emel']), safe(d['asas.telefon']), now, count]
+      .concat(SUMMARY.map(c => (typeof s[c[0]] === 'number' ? s[c[0]] : safe(s[c[0]] || ''))))
+      .concat(parts);
+    sh.getRange(rowNo, 1, 1, row.length).setNumberFormat('@').setValues([row.map(String)]);
+    sh.getRange(rowNo, 10, 1, SUMMARY.length - 1).setNumberFormat('0.0').setValues([SUMMARY.slice(0, -1).map(c => s[c[0]] === '' || s[c[0]] === undefined ? '' : Number(s[c[0]]))]);
+
+    SpreadsheetApp.getActive().getSheetByName(SHEET_LOG).appendRow([now, ref, kampus, tahun, safe(d['asas.penyedia']), safe(d['asas.emel'])]);
+
+    if (NOTIFY_EMAIL) {
+      try { MailApp.sendEmail(NOTIFY_EMAIL, 'Laporan KSP ' + tahun + ' — ' + kampus, kampus + (updated ? ' mengemas kini' : ' menghantar') + ' laporan KSP.\nNo. rujukan: ' + ref + '\nPenyedia: ' + d['asas.penyedia'] + ' (' + d['asas.emel'] + ')\nMasa: ' + now); } catch (err) { }
+    }
+    return out({ ok: true, ref: ref, updated: updated, time: now });
+  } catch (err) {
+    return out({ ok: false, error: 'Ralat pelayan: ' + err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------- Bekalkan data kepada dashboard ---------------- */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action === 'ping') return out({ ok: true });
+  if (p.action !== 'list') return out({ ok: false, error: 'Tindakan tidak sah' });
+  const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!key || p.key !== key) return out({ ok: false, error: 'Kunci tidak sah' });
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
+  const last = sh.getLastRow();
+  if (last < 2) return out({ ok: true, rows: [] });
+  const vals = sh.getRange(2, 1, last - 1, HEADERS.length).getDisplayValues();
+  const j0 = BASE.length + SUMMARY.length;
+  const rows = vals.filter(r => !p.tahun || String(r[2]) === String(p.tahun)).map(r => {
+    let data = {};
+    try { data = JSON.parse(r.slice(j0, j0 + JSON_COLS).join('')); } catch (err) { }
+    return { ref: r[0], kampus: r[1], tahun: r[2], penyedia: r[3], jawatan: r[4], emel: r[5], telefon: r[6], time: r[7], count: r[8], data: data };
+  });
+  return out({ ok: true, rows: rows });
+}
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Halang formula disuntik ke dalam sel (=, +, -, @)
+function safe(v) {
+  v = String(v === undefined || v === null ? '' : v).slice(0, 500);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
