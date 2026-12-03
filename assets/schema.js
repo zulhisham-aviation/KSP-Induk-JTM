@@ -89,6 +89,23 @@
             "Tatakelakuan / Salah Laku Penjawat Awam", "Kemudahan Infrastruktur / Fizikal", "Keselamatan & Risiko",
             "Teknikal / ICT", "Kewangan / Bayaran", "Alam Sekitar / Gangguan Awam",
             "Pertanyaan / Pandangan / Cadangan", "Pujian"],
+          numbered: true,
+          info: {
+            cols: ["Penerangan", "Contoh Aduan"],
+            rows: [
+              ["Isu berkaitan penyampaian perkhidmatan kepada pelanggan.", "Layanan tidak mesra, perkhidmatan lambat, janji temu tidak dipatuhi."],
+              ["Tempoh penyelesaian melebihi masa ditetapkan.", "Proses kerja lewat disiapkan."],
+              ["Hasil kerja tidak mengikut standard atau spesifikasi.", "Pembinaan rosak, laporan tidak tepat, tugas tidak lengkap."],
+              ["Ketidakpatuhan terhadap etika, integriti atau disiplin.", "Bersikap kasar, tidak beretika, tidak hadir bertugas, salah guna kuasa, meminta imbuhan."],
+              ["Isu melibatkan kerosakan atau penyelenggaraan fizikal.", "Jalan berlubang, lampu jalan rosak, bangunan tidak diselenggara, masalah kemudahan dan fasiliti."],
+              ["Keadaan yang menimbulkan bahaya.", "Struktur berisiko, kawasan gelap, risiko yang mendatangkan kemalangan, buli."],
+              ["Masalah melibatkan sistem, teknologi atau capaian.", "Sistem tidak stabil, tidak boleh login, ralat aplikasi."],
+              ["Berkaitan caj, bil, kompaun atau rekod pembayaran.", "Bil tidak tepat, caj berganda, bayaran tak dikemaskini, isu tuntutan kewangan."],
+              ["Pencemaran atau gangguan kepada komuniti.", "Bunyi bising, sampah haram, bau busuk, premis tak ikut peraturan, gangguan haiwan."],
+              ["Tidak semestinya aduan, boleh jadi cadangan atau permintaan maklumat.", "Minta status permohonan, cadangan penambahbaikan, pertanyaan SOP."],
+              ["Maklum balas positif yang diberikan oleh pelanggan.", "\u201cPegawai kaunter sangat membantu dan mesra.\u201d, \u201cPermohonan saya diproses dengan sangat cepat.\u201d, \u201cSistem dalam talian mudah digunakan.\u201d"]
+            ]
+          },
           cols: [N("s_sispaa", "Selesai – SISPAA"), N("s_lain", "Selesai – Lain-lain"),
             N("t_sispaa", "Tidak Selesai – SISPAA"), N("t_lain", "Tidak Selesai – Lain-lain")],
           sum: ["s_sispaa", "s_lain", "t_sispaa", "t_lain"]

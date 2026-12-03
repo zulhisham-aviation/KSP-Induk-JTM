@@ -2,15 +2,21 @@
   const C = window.KSP_CONFIG, R = window.KSPRender;
   const connected = C.APPS_SCRIPT_URL && /^https:\/\/script\.google\.com\//.test(C.APPS_SCRIPT_URL);
   const $ = id => document.getElementById(id);
-  let rows = [], demo = false;
+  const COL = { s1: "#257de0", s2: "#f47230", grey: "#c9d2dd", ink: "#191919", ink2: "#666666", grid: "#e6eaf0",
+    good: "#0aac23", warn: "#fbb315", crit: "#dc3c3d", none: "#b8c0cc" };
+  const short = k => k.replace("ADTEC JTM Kampus ", "").replace(/ \(.*\)$/, "");
+  let rows = [], demo = false, charts = {}, zoneFilter = "";
 
-  $("yr").textContent = KSP.TAHUN;
-  $("demoWrap").hidden = connected;
+  $("yr").textContent = $("yr2").textContent = KSP.TAHUN;
+
+  /* ---------- wilayah ---------- */
+  const W = C.WILAYAH || {};
+  const zoneOf = k => Object.keys(W).find(z => W[z].some(x => k.includes(x))) || "Lain-lain";
+  $("zone").innerHTML += Object.keys(W).map(z => `<option>${R.esc(z)}</option>`).join("");
 
   /* ---------- log masuk ---------- */
   const saved = sessionStorage.getItem("ksp-key");
   if (saved && connected) load(saved);
-
   $("loginForm").onsubmit = e => { e.preventDefault(); load($("key").value.trim()); };
   $("btnDemo").onclick = () => { demo = true; rows = sample(); show(); };
   $("btnLogout").onclick = () => { sessionStorage.removeItem("ksp-key"); location.reload(); };
@@ -23,90 +29,192 @@
       .then(r => r.json()).then(res => {
         if (!res.ok) throw new Error(res.error || "Ralat");
         sessionStorage.setItem("ksp-key", key);
-        rows = res.rows || [];
-        $("loginErr").textContent = "";
-        show();
+        rows = res.rows || []; demo = false; $("loginErr").textContent = ""; show();
       }).catch(err => { sessionStorage.removeItem("ksp-key"); $("loginErr").textContent = err.message === "Kunci tidak sah" ? "Kunci Admin tidak sah." : "Gagal memuatkan: " + err.message; });
   }
 
-  /* ---------- paparan utama ---------- */
-  function show() {
-    $("login").hidden = true; $("app").hidden = false; $("demoBanner").hidden = !demo;
-    $("lastLoad").textContent = "Dikemas kini: " + new Date().toLocaleString("ms-MY");
-    rows.forEach(r => { r.comp = KSP.computeAll(r.data); });
-    cards(); heat(); rumusan(); audit();
-  }
-
+  /* ---------- bantuan ---------- */
   const byCampus = () => {
     const m = {}; rows.forEach(r => { m[r.kampus] = r; });
-    const list = [...new Set([...(C.KAMPUS || []), ...rows.map(r => r.kampus)])];
-    return list.map(k => ({ kampus: k, row: m[k] }));
+    return [...new Set([...(C.KAMPUS || []), ...rows.map(r => r.kampus)])].map(k => ({ kampus: k, row: m[k], zone: zoneOf(k) }));
+  };
+  const ach = (i, r) => KSP.achievement(i.block, r.data, r.comp);
+  const avgOf = i => { const v = rows.map(r => ach(i, r)).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const stIcon = c => c === "st-ok" ? "✔" : c === "st-warn" ? "▲" : c === "st-bad" ? "▼" : "";
+  const stLabel = c => c === "st-ok" ? "Capai sasaran" : c === "st-warn" ? "Hampir sasaran" : c === "st-bad" ? "Bawah sasaran" : "Tiada data";
+  const stColor = c => c === "st-ok" ? COL.good : c === "st-warn" ? COL.warn : c === "st-bad" ? COL.crit : COL.none;
+
+  if (window.Chart) {
+    Chart.defaults.font.family = '"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
+    Chart.defaults.font.size = 12; Chart.defaults.color = COL.ink2;
+    Chart.defaults.plugins.tooltip.backgroundColor = COL.ink; Chart.defaults.plugins.tooltip.padding = 8;
+    Chart.defaults.plugins.tooltip.cornerRadius = 6; Chart.defaults.plugins.legend.labels.boxWidth = 12;
+    Chart.defaults.plugins.legend.labels.boxHeight = 12; Chart.defaults.plugins.legend.labels.useBorderRadius = true;
+    Chart.defaults.plugins.legend.labels.borderRadius = 3;
+  }
+  function chart(id, cfg) { if (!window.Chart) return; if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+  const axis = (extra) => Object.assign({ grid: { color: COL.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 6 } }, extra || {});
+
+  /* ---------- paparan ---------- */
+  function show() {
+    $("login").hidden = true; $("app").hidden = false; $("demoBanner").hidden = !demo;
+    $("lastLoad").textContent = "Dikemas kini " + new Date().toLocaleString("ms-MY", { dateStyle: "short", timeStyle: "short" });
+    rows.forEach(r => { r.comp = KSP.computeAll(r.data); });
+    hero(); tiles(); kpiChart(); zoneChart(); aduanChart(); rumusanChart(); auditChart(); leader(); heat();
+  }
+
+  function hero() {
+    const all = byCampus(), done = all.filter(x => x.row).length, pct = all.length ? done / all.length : 0;
+    $("ringPct").textContent = Math.round(pct * 100) + "%";
+    requestAnimationFrame(() => { $("ringFg").style.strokeDashoffset = 314.16 * (1 - pct); });
+    const kpis = KSP.indicators().filter(i => i.kpi);
+    let ok = 0, n = 0; rows.forEach(r => kpis.forEach(i => { const v = ach(i, r); if (v !== null) { n++; if (v >= i.target) ok++; } }));
+    const pend = all.filter(x => !x.row).length;
+    $("heroSub").textContent = `${done} daripada ${all.length} lokasi telah menghantar laporan` + (pend ? ` · ${pend} belum hantar` : " · semua sudah hantar 🎉");
+    const last = rows.slice().sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
+    $("heroStats").innerHTML = [
+      [done, "Sudah hantar"], [pend, "Belum hantar"],
+      [n ? Math.round(ok / n * 100) + "%" : "–", "Keputusan KPI capai sasaran"],
+      [last ? short(last.kampus) : "–", "Hantaran terkini" + (last ? " · " + last.time : "")]
+    ].map(([v, l]) => `<div class="hstat"><b>${R.esc(v)}</b><span>${R.esc(l)}</span></div>`).join("");
+  }
+
+  function tiles() {
+    $("kpiTiles").innerHTML = KSP.indicators().filter(i => i.kpi).map(i => {
+      const v = avgOf(i), c = R.statusClass(v, i.target), col = stColor(c);
+      const max = Math.max(100, v || 0);
+      return `<div class="ktile" style="--kc:${col}">
+        <div class="kt-name">${R.esc(i.label)}</div>
+        <div class="kt-val">${v === null ? "–" : v.toFixed(1) + "%"}</div>
+        <div class="kt-target">Purata kampus · sasaran ${i.target}%</div>
+        <div class="kt-meter"><i style="width:${v === null ? 0 : Math.min(v / max * 100, 100)}%"></i><u style="left:${i.target / max * 100}%"></u></div>
+        <span class="kt-badge ${c}">${stIcon(c)} ${stLabel(c)}</span></div>`;
+    }).join("");
+  }
+
+  // garis sasaran pada carta bar mendatar
+  const targetLines = {
+    id: "targetLines",
+    afterDatasetsDraw(ch, _a, opts) {
+      const { ctx, scales: { x, y } } = ch; const t = opts.targets || [];
+      ctx.save(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 2;
+      t.forEach((v, idx) => { if (v == null) return; const px = x.getPixelForValue(v), py = y.getPixelForValue(idx), h = (y.getPixelForValue(1) - y.getPixelForValue(0)) * 0.36;
+        ctx.beginPath(); ctx.moveTo(px, py - h); ctx.lineTo(px, py + h); ctx.stroke(); });
+      ctx.restore();
+    }
   };
 
-  function cards() {
-    const all = byCampus(), done = all.filter(x => x.row).length;
-    const kpis = KSP.indicators().filter(i => i.kpi);
-    const meet = kpis.map(i => {
-      const vals = rows.map(r => KSP.achievement(i.block, r.data, r.comp)).filter(v => v !== null);
-      return { i, n: vals.length, ok: vals.filter(v => v >= i.target).length };
+  function kpiChart() {
+    const inds = KSP.indicators().filter(i => i.target !== undefined);
+    const vals = inds.map(avgOf);
+    chart("chKpi", {
+      type: "bar", plugins: [targetLines],
+      data: { labels: inds.map(i => i.label), datasets: [{ label: "Purata pencapaian (%)", data: vals.map(v => v === null ? null : +v.toFixed(1)),
+        backgroundColor: inds.map((i, k) => stColor(R.statusClass(vals[k], i.target))), borderRadius: 4, borderSkipped: "start", barPercentage: .7, categoryPercentage: .9 }] },
+      options: { indexAxis: "y", maintainAspectRatio: false,
+        plugins: { legend: { display: false }, targetLines: { targets: inds.map(i => i.target) },
+          tooltip: { callbacks: { label: c => { const i = inds[c.dataIndex], cl = R.statusClass(vals[c.dataIndex], i.target); return ` ${c.raw}% · sasaran ${i.target}% · ${stLabel(cl)}`; } } } },
+        scales: { x: axis({ min: 0, suggestedMax: 100, ticks: { callback: v => v + "%" } }), y: axis({ grid: { display: false }, ticks: { autoSkip: false } }) } }
     });
-    const totOk = meet.reduce((a, m) => a + m.ok, 0), totN = meet.reduce((a, m) => a + m.n, 0);
-    $("cards").innerHTML = `
-      <div class="card"><div class="card-k">Kampus sudah hantar</div><div class="card-v">${done}<small> / ${all.length}</small></div>
-        <div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div></div>
-      <div class="card"><div class="card-k">Belum hantar</div><div class="card-v">${all.length - done}</div>
-        <div class="small muted clamp">${all.filter(x => !x.row).map(x => R.esc(x.kampus.replace("ADTEC JTM Kampus ", ""))).join(", ") || "Semua sudah hantar"}</div></div>
-      <div class="card"><div class="card-k">KPI mencapai sasaran</div><div class="card-v">${totN ? Math.round(totOk / totN * 100) : 0}%</div>
-        <div class="small muted">${totOk} daripada ${totN} keputusan KPI kampus</div></div>
-      <div class="card"><div class="card-k">Hantaran terkini</div><div class="card-v small-v">${rows.length ? R.esc(latest().kampus.replace("ADTEC JTM Kampus ", "")) : "–"}</div>
-        <div class="small muted">${rows.length ? R.esc(latest().time) : ""}</div></div>`;
   }
-  const latest = () => rows.slice().sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
+
+  function zoneChart() {
+    const zones = Object.keys(W), all = byCampus();
+    const done = zones.map(z => all.filter(x => x.zone === z && x.row).length);
+    const pend = zones.map(z => all.filter(x => x.zone === z && !x.row).length);
+    chart("chZone", {
+      type: "bar",
+      data: { labels: zones, datasets: [
+        { label: "Sudah hantar", data: done, backgroundColor: COL.s1, borderRadius: 4, borderSkipped: "start", borderColor: "#fff", borderWidth: { right: 2 } },
+        { label: "Belum hantar", data: pend, backgroundColor: COL.grey, borderRadius: 4, borderSkipped: "start" }] },
+      options: { indexAxis: "y", maintainAspectRatio: false,
+        plugins: { legend: { position: "top", align: "end" }, tooltip: { mode: "index", intersect: false,
+          callbacks: { footer: it => { const z = zones[it[0].dataIndex]; return "Belum: " + all.filter(x => x.zone === z && !x.row).map(x => short(x.kampus)).join(", "); } } } },
+        scales: { x: axis({ stacked: true, ticks: { precision: 0 } }), y: axis({ stacked: true, grid: { display: false }, ticks: { autoSkip: false } }) },
+        onClick: (_e, el) => { if (!el.length) return; zoneFilter = zones[el[0].index]; $("zone").value = zoneFilter; heat(); $("heat").scrollIntoView({ behavior: "smooth", block: "start" }); },
+        onHover: (e, el) => { e.native.target.style.cursor = el.length ? "pointer" : "default"; } }
+    });
+  }
+
+  function aduanChart() {
+    const b = KSP.getBlock("aduan_kategori");
+    const sum = (r, ids) => rows.reduce((s, x) => s + ids.reduce((a, id) => a + (KSP.num(x.data[`aduan_kategori.${r}.${id}`]) || 0), 0), 0);
+    const sel = b.rows.map((_, r) => sum(r, ["s_sispaa", "s_lain"]));
+    const tdk = b.rows.map((_, r) => sum(r, ["t_sispaa", "t_lain"]));
+    const lbl = b.rows.map(l => l.replace(" (Service Delivery)", "").replace("Tatakelakuan / Salah Laku Penjawat Awam", "Tatakelakuan / Salah Laku"));
+    chart("chAduan", {
+      type: "bar",
+      data: { labels: lbl, datasets: [
+        { label: "Selesai", data: sel, backgroundColor: COL.s1, borderRadius: 4, borderSkipped: "start", borderColor: "#fff", borderWidth: { right: 2 } },
+        { label: "Tidak selesai", data: tdk, backgroundColor: COL.s2, borderRadius: 4, borderSkipped: "start" }] },
+      options: { indexAxis: "y", maintainAspectRatio: false,
+        plugins: { legend: { position: "top", align: "end" }, tooltip: { mode: "index", intersect: false,
+          callbacks: { afterTitle: it => b.info ? b.info.rows[it[0].dataIndex][0] : "" } } },
+        scales: { x: axis({ stacked: true, ticks: { precision: 0 } }), y: axis({ stacked: true, grid: { display: false }, ticks: { autoSkip: false } }) } }
+    });
+  }
+
+  function rumusanChart() {
+    const opts = KSP.getBlock("rumusan").options, cols = [COL.good, COL.warn, COL.crit], icons = ["✔", "▲", "▼"];
+    const cnt = opts.map(o => rows.filter(r => r.data.rumusan === o).length), none = rows.filter(r => !r.data.rumusan).length;
+    const labels = [...opts, "Tidak dinyatakan"], data = [...cnt, none], colors = [...cols, COL.none];
+    chart("chRumusan", {
+      type: "doughnut",
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: "#fff", borderWidth: 2, hoverOffset: 4 }] },
+      options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } },
+      plugins: [{ id: "center", afterDraw(ch) { const { ctx, chartArea: a } = ch; ctx.save(); ctx.textAlign = "center"; ctx.fillStyle = COL.ink;
+        ctx.font = "700 26px Segoe UI, sans-serif"; ctx.fillText(rows.length, (a.left + a.right) / 2, (a.top + a.bottom) / 2 + 4);
+        ctx.font = "12px Segoe UI, sans-serif"; ctx.fillStyle = COL.ink2; ctx.fillText("laporan", (a.left + a.right) / 2, (a.top + a.bottom) / 2 + 22); ctx.restore(); } }]
+    });
+    $("rumusanLegend").innerHTML = labels.map((l, k) => `<div><i style="background:${colors[k]}"></i>${icons[k] || "•"} ${R.esc(l)}<b>${data[k]}</b></div>`).join("");
+  }
+
+  function auditChart() {
+    const g = (r, p) => (r.comp[p] || 0);
+    const list = rows.map(r => ({ k: short(r.kampus), ofi: g(r, "audit_dalam.sum.ofi") + g(r, "audit_luar.sum.ofi"), ncr: g(r, "audit_dalam.sum.ncr") + g(r, "audit_luar.sum.ncr") }))
+      .filter(x => x.ofi + x.ncr > 0).sort((a, b) => (b.ofi + b.ncr) - (a.ofi + a.ncr)).slice(0, 10);
+    chart("chAudit", {
+      type: "bar",
+      data: { labels: list.map(x => x.k), datasets: [
+        { label: "OFI (Pemerhatian)", data: list.map(x => x.ofi), backgroundColor: COL.s1, borderRadius: 4, borderSkipped: "start", borderColor: "#fff", borderWidth: { top: 2 } },
+        { label: "NCR (Ketidakakuran)", data: list.map(x => x.ncr), backgroundColor: COL.s2, borderRadius: 4, borderSkipped: "start" }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: "top", align: "end" }, tooltip: { mode: "index", intersect: false } },
+        scales: { x: axis({ stacked: true, grid: { display: false } }), y: axis({ stacked: true, ticks: { precision: 0 } }) } }
+    });
+  }
+
+  function leader() {
+    const kpis = KSP.indicators().filter(i => i.kpi);
+    const list = rows.map(r => {
+      const v = kpis.map(i => ach(i, r)).filter(x => x !== null);
+      const ok = kpis.filter(i => { const a = ach(i, r); return a !== null && a >= i.target; }).length;
+      const avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+      return { k: r.kampus, ok, n: v.length, avg };
+    }).sort((a, b) => b.ok - a.ok || b.avg - a.avg).slice(0, 8);
+    $("leader").innerHTML = list.length ? list.map((x, k) => `<li><span class="rk">${k + 1}</span><span>${R.esc(short(x.k))}<div class="sub">${R.esc(zoneOf(x.k))} · purata ${x.avg.toFixed(1)}%</div></span><span class="sc">${x.ok}/${kpis.length}</span></li>`).join("")
+      : `<li><span></span><span class="muted">Belum ada hantaran</span><span></span></li>`;
+  }
 
   function heat() {
-    const scope = $("scope").value, q = $("q").value.toLowerCase(), showSel = $("show").value;
+    const scope = $("scope").value, q = $("q").value.toLowerCase(), sv = $("show").value, zv = $("zone").value;
     const inds = KSP.indicators().filter(i => scope === "all" || i.kpi);
-    let list = byCampus().filter(x => x.kampus.toLowerCase().includes(q));
-    if (showSel === "done") list = list.filter(x => x.row);
-    if (showSel === "pending") list = list.filter(x => !x.row);
+    let list = byCampus().filter(x => x.kampus.toLowerCase().includes(q) && (!zv || x.zone === zv));
+    if (sv === "done") list = list.filter(x => x.row);
+    if (sv === "pending") list = list.filter(x => !x.row);
     let h = `<thead><tr><th class="rowh">Kampus</th><th>Status</th>${inds.map(i => `<th title="${R.esc(i.block.title)}">${R.esc(i.label)}<br><small>Sasaran ${i.target !== undefined ? i.target + "%" : "–"}</small></th>`).join("")}<th></th></tr></thead><tbody>`;
     list.forEach(x => {
-      if (!x.row) { h += `<tr class="pending"><th class="rowh">${R.esc(x.kampus)}</th><td><span class="tag">Belum hantar</span></td>${inds.map(() => "<td></td>").join("")}<td></td></tr>`; return; }
-      h += `<tr><th class="rowh">${R.esc(x.kampus)}<div class="small muted">${R.esc(x.row.penyedia || "")}</div></th><td><span class="tag ok">Dihantar</span><div class="small muted">${R.esc(x.row.time || "")}</div></td>` +
-        inds.map(i => { const v = KSP.achievement(i.block, x.row.data, x.row.comp); return `<td class="hc ${R.statusClass(v, i.target)}">${v === null ? "–" : v.toFixed(1) + "%"}</td>`; }).join("") +
+      const zt = `<div class="zone-tag">${R.esc(x.zone)}</div>`;
+      if (!x.row) { h += `<tr class="pending"><th class="rowh">${R.esc(x.kampus)}${zt}</th><td><span class="tag">Belum hantar</span></td>${inds.map(() => "<td></td>").join("")}<td></td></tr>`; return; }
+      h += `<tr><th class="rowh">${R.esc(x.kampus)}${zt}</th><td><span class="tag ok">Dihantar</span><div class="small muted">${R.esc(x.row.time || "")}</div></td>` +
+        inds.map(i => { const v = ach(i, x.row), c = R.statusClass(v, i.target); return `<td class="hc ${c}" title="${R.esc(i.label)}: ${stLabel(c)}">${v === null ? "–" : `<span class="ic">${stIcon(c)}</span>${v.toFixed(1)}%`}</td>`; }).join("") +
         `<td><button class="btn tiny" data-view="${R.esc(x.kampus)}">Lihat laporan</button></td></tr>`;
     });
-    // purata
-    if (rows.length) {
-      h += `<tr class="total"><th class="rowh">Purata semua kampus</th><td></td>` + inds.map(i => {
-        const vals = rows.map(r => KSP.achievement(i.block, r.data, r.comp)).filter(v => v !== null);
-        const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-        return `<td class="hc ${R.statusClass(avg, i.target)}">${avg === null ? "–" : avg.toFixed(1) + "%"}</td>`;
-      }).join("") + `<td></td></tr>`;
-    }
+    if (rows.length) h += `<tr class="total"><th class="rowh">Purata semua kampus</th><td></td>` + inds.map(i => { const a = avgOf(i), c = R.statusClass(a, i.target); return `<td class="hc ${c}">${a === null ? "–" : a.toFixed(1) + "%"}</td>`; }).join("") + `<td></td></tr>`;
     $("heat").innerHTML = h + "</tbody>";
   }
-  ["q", "scope", "show"].forEach(id => $(id).addEventListener("input", heat));
+  ["q", "scope", "show", "zone"].forEach(id => $(id).addEventListener("input", heat));
 
-  function rumusan() {
-    const opts = KSP.getBlock("rumusan").options, n = rows.length || 1;
-    $("rumusan").innerHTML = opts.map((o, k) => {
-      const c = rows.filter(r => r.data.rumusan === o).length;
-      return `<div class="hbar"><div class="hbar-l">${R.esc(o)}</div><div class="hbar-t"><i class="c${k}" style="width:${c / n * 100}%"></i></div><div class="hbar-v">${c}</div></div>`;
-    }).join("") + `<div class="hbar"><div class="hbar-l muted">Tidak dinyatakan</div><div class="hbar-t"><i class="c3" style="width:${rows.filter(r => !r.data.rumusan).length / n * 100}%"></i></div><div class="hbar-v">${rows.filter(r => !r.data.rumusan).length}</div></div>`;
-  }
-
-  function audit() {
-    const s = p => rows.reduce((a, r) => a + (r.comp[p] || 0), 0);
-    const items = [
-      ["Aduan selesai", s("aduan_ringkas.sum.selesai")], ["Aduan tidak selesai", s("aduan_ringkas.sum.tidak")],
-      ["OFI audit dalam", s("audit_dalam.sum.ofi")], ["NCR audit dalam", s("audit_dalam.sum.ncr")],
-      ["OFI audit luar", s("audit_luar.sum.ofi")], ["NCR audit luar", s("audit_luar.sum.ncr")]
-    ];
-    $("audit").innerHTML = `<div class="minis">${items.map(([k, v]) => `<div class="mini"><div class="mini-v">${v.toLocaleString("ms-MY")}</div><div class="small muted">${k}</div></div>`).join("")}</div>`;
-  }
-
-  /* ---------- laporan penuh kampus ---------- */
+  /* ---------- laporan penuh ---------- */
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-view]"); if (!b) return;
     const r = rows.find(x => x.kampus === b.dataset.view); if (!r) return;
@@ -121,43 +229,34 @@
   $("btnPrint").onclick = () => window.print();
 
   /* ---------- muat turun ---------- */
-  function download(name, text, type) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
-  }
+  function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
   $("btnCsv").onclick = () => {
     const inds = KSP.indicators();
-    const head = ["Kampus", "Status", "No Rujukan", "Tarikh Hantar", "Penyedia", "Emel", ...inds.map(i => i.label + " (%)"), "Rumusan SPK"];
-    const lines = [head];
-    byCampus().forEach(x => {
-      const r = x.row;
-      lines.push(r ? [x.kampus, "Dihantar", r.ref, r.time, r.penyedia, r.emel,
-        ...inds.map(i => { const v = KSP.achievement(i.block, r.data, r.comp); return v === null ? "" : v.toFixed(1); }), r.data.rumusan || ""]
-        : [x.kampus, "Belum hantar"]);
-    });
-    const csv = "﻿" + lines.map(l => l.map(c => `"${String(c === undefined ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-    download(`Ringkasan_KSP_${KSP.TAHUN}.csv`, csv, "text/csv");
+    const lines = [["Kampus", "Wilayah", "Status", "No Rujukan", "Tarikh Hantar", "Penyedia", "Emel", ...inds.map(i => i.label + " (%)"), "Rumusan SPK"]];
+    byCampus().forEach(x => { const r = x.row;
+      lines.push(r ? [x.kampus, x.zone, "Dihantar", r.ref, r.time, r.penyedia, r.emel, ...inds.map(i => { const v = ach(i, r); return v === null ? "" : v.toFixed(1); }), r.data.rumusan || ""] : [x.kampus, x.zone, "Belum hantar"]); });
+    download(`Ringkasan_KSP_${KSP.TAHUN}.csv`, "﻿" + lines.map(l => l.map(c => `"${String(c === undefined ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n"), "text/csv");
   };
   $("btnJson").onclick = () => download(`Data_KSP_${KSP.TAHUN}.json`, JSON.stringify(rows.map(({ comp, ...r }) => r), null, 1), "application/json");
 
-  /* ---------- data contoh (demo) ---------- */
+  /* ---------- data contoh ---------- */
   function sample() {
-    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const ri = (a, b) => Math.round(a + rnd() * (b - a));
-    return (C.KAMPUS || []).slice(1, 13).map((k, idx) => {
+    return (C.KAMPUS || []).filter(() => rnd() > .3).map((k, idx) => {
       const d = { "asas.kampus": k, "asas.tahun": KSP.TAHUN, "asas.penyedia": "Pegawai Contoh " + (idx + 1), "asas.emel": "contoh@jtm.gov.my" };
-      [["kpi1", 300], ["kpi2", 600], ["kpi4", 250], ["kpi5", 60], ["k1", 500], ["k2", 300]].forEach(([id, base]) => ["s1", "s2"].forEach(s => {
-        const x = ri(base * .8, base * 1.2); d[`${id}.${s}_x`] = x; d[`${id}.${s}_y`] = Math.min(x, Math.round(x * (0.5 + rnd() * 0.55)));
+      [["kpi1", 300, .82], ["kpi2", 600, .82], ["kpi4", 250, .75], ["kpi5", 60, .5], ["k1", 500, .8], ["k2", 300, .7]].forEach(([id, base, lo]) => ["s1", "s2"].forEach(s => {
+        const x = ri(base * .8, base * 1.2); d[`${id}.${s}_x`] = x; d[`${id}.${s}_y`] = Math.min(x, Math.round(x * (lo + rnd() * (1.02 - lo))));
       }));
-      ["pp3", "pp4", "pp5", "kpi3", "k5", "k6"].forEach(id => { const x = ri(50, 4000); d[`${id}.a_x`] = x; d[`${id}.a_y`] = Math.round(x * (0.8 + rnd() * 0.25)); });
+      ["pp3", "pp4", "pp5", "kpi3", "k5", "k6"].forEach(id => { const x = ri(50, 4000); d[`${id}.a_x`] = x; d[`${id}.a_y`] = Math.round(x * (0.85 + rnd() * 0.2)); });
       d["pp1.pct"] = rnd() > .2 ? 100 : 0; d["pp2.pct"] = rnd() > .15 ? 100 : 0;
-      d["kpi6.pct"] = ri(80, 99); d["k3.pct"] = ri(85, 100); d["k4.dicerap"] = ri(14, 20);
+      d["kpi6.pct"] = ri(82, 99); d["k3.pct"] = ri(85, 100); d["k4.dicerap"] = ri(14, 20);
       d["jawatan.lulus"] = 120; d["jawatan.isi"] = ri(95, 120); d["kewangan.asal"] = 5000000; d["kewangan.belanja"] = ri(4200000, 5000000);
-      d["aduan_ringkas.0.selesai"] = ri(0, 12); d["aduan_ringkas.1.tidak"] = ri(0, 2);
-      d["audit_dalam.__n"] = 2; d["audit_dalam.0.klausa"] = "9.2"; d["audit_dalam.0.ofi"] = ri(0, 3); d["audit_dalam.0.ncr"] = ri(0, 2);
-      d["audit_dalam.1.klausa"] = "7.1.3"; d["audit_dalam.1.ofi"] = ri(0, 2); d["audit_dalam.1.ncr"] = ri(0, 1);
-      d.rumusan = KSP.getBlock("rumusan").options[ri(0, 1)];
-      return { kampus: k, ref: `KSP${KSP.TAHUN}-${String(idx + 1).padStart(3, "0")}`, penyedia: d["asas.penyedia"], emel: d["asas.emel"], time: `0${ri(1, 9)}/12/${KSP.TAHUN} 10:${ri(10, 59)}`, data: d };
+      for (let r = 0; r < 11; r++) { d[`aduan_kategori.${r}.s_sispaa`] = ri(0, r === 10 ? 6 : 3); d[`aduan_kategori.${r}.s_lain`] = ri(0, 2); if (rnd() > .8) d[`aduan_kategori.${r}.t_sispaa`] = 1; }
+      d["audit_dalam.__n"] = 2; d["audit_dalam.0.ofi"] = ri(0, 3); d["audit_dalam.0.ncr"] = ri(0, 2); d["audit_dalam.1.ofi"] = ri(0, 2); d["audit_dalam.1.ncr"] = ri(0, 1);
+      d["audit_luar.__n"] = 1; d["audit_luar.0.ofi"] = ri(0, 2); d["audit_luar.0.ncr"] = ri(0, 1);
+      d.rumusan = KSP.getBlock("rumusan").options[rnd() > .65 ? 0 : rnd() > .1 ? 1 : 2];
+      return { kampus: k, ref: `KSP${KSP.TAHUN}-${String(idx + 1).padStart(3, "0")}`, penyedia: d["asas.penyedia"], emel: d["asas.emel"], time: `${String(ri(1, 3)).padStart(2, "0")}/12/${KSP.TAHUN} ${ri(8, 17)}:${ri(10, 59)}`, data: d };
     });
   }
 })();

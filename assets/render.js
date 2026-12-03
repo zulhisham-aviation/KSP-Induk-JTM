@@ -74,14 +74,15 @@
       if (b.type === "dyn" && mode === "view" && n === 0) return h + `<p class="muted">Tiada rekod.</p></div>`;
       h += `<div class="tbl-wrap ${b.wide ? "wide" : ""}"><table class="tbl grid"><thead>`;
       if (b.groups) h += `<tr><th rowspan="2" class="rowh">${esc(b.rowHead)}</th>${b.groups.map(g => `<th colspan="${g.span}" class="grp">${esc(g.label)}</th>`).join("")}</tr><tr>${b.cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>`;
-      else h += `<tr><th class="rowh">${b.type === "dyn" ? "Bil" : esc(b.rowHead)}</th>${b.cols.map(c => `<th>${esc(c.label)}</th>`).join("")}${b.type === "dyn" && mode === "edit" ? "<th></th>" : ""}</tr>`;
+      else h += `<tr>${b.numbered ? '<th class="bil">Bil</th>' : ""}<th class="rowh">${b.type === "dyn" ? "Bil" : esc(b.rowHead)}</th>${b.info ? b.info.cols.map(c => `<th class="info">${esc(c)}</th>`).join("") : ""}${b.cols.map(c => `<th>${esc(c.label)}</th>`).join("")}${b.type === "dyn" && mode === "edit" ? "<th></th>" : ""}</tr>`;
       h += `</thead><tbody>`;
       for (let r = 0; r < n; r++) {
-        h += `<tr><th class="rowh">${b.type === "grid" ? esc(b.rows[r]) : r + 1}</th>` +
+        h += `<tr>${b.numbered ? `<td class="bil">${r + 1}</td>` : ""}<th class="rowh">${b.type === "grid" ? esc(b.rows[r]) : r + 1}</th>` +
+          (b.info ? b.info.rows[r].map(t => `<td class="info">${esc(t)}</td>`).join("") : "") +
           b.cols.map(c => `<td class="${c.kind === "textarea" || c.id === "ulasan" || c.id === "catatan" || c.id === "tindakan" ? "td-wide" : ""}">${input(`${b.id}.${r}.${c.id}`, c, data, mode)}</td>`).join("") +
           (b.type === "dyn" && mode === "edit" ? `<td><button type="button" class="btn-x" data-del="${b.id}" data-row="${r}" title="Padam baris">✕</button></td>` : "") + `</tr>`;
       }
-      if (b.sum) h += `<tr class="total"><th class="rowh">Jumlah</th>${b.cols.map(c => `<td>${b.sum.includes(c.id) ? `<output class="calc" data-calc="${b.id}.sum.${c.id}">–</output>` : ""}</td>`).join("")}${b.type === "dyn" && mode === "edit" ? "<td></td>" : ""}</tr>`;
+      if (b.sum) h += `<tr class="total">${b.numbered ? "<td></td>" : ""}<th class="rowh">Jumlah</th>${b.info ? b.info.cols.map(() => "<td></td>").join("") : ""}${b.cols.map(c => `<td>${b.sum.includes(c.id) ? `<output class="calc" data-calc="${b.id}.sum.${c.id}">–</output>` : ""}</td>`).join("")}${b.type === "dyn" && mode === "edit" ? "<td></td>" : ""}</tr>`;
       h += `</tbody></table></div>`;
       if (b.type === "dyn" && mode === "edit") h += `<input type="hidden" name="${b.id}.__n" value="${n}"><button type="button" class="btn-add" data-add="${b.id}">+ Tambah baris</button>`;
       if (b.type === "dyn" && mode === "view") h += `<input type="hidden" value="${n}">`;

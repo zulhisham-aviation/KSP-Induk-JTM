@@ -13,6 +13,15 @@ window.KSP_CONFIG = {
   HUBUNGI_EMEL: "sitiaishah@mohr.gov.my",
   HUBUNGI_TELEFON: "", // contoh: "03-8886 5000" — biarkan kosong jika tiada
 
+  // 5) Wilayah setiap lokasi (untuk carta dashboard)
+  WILAYAH: {
+    "Utara": ["JMTI", "Kulim", "Taiping", "Jitra", "Ipoh", "Kangar", "Kepala Batas", "Perai", "Nibong Tebal"],
+    "Tengah": ["Ibu Pejabat", "Shah Alam", "Kuala Lumpur", "Pedas", "Kuala Langat"],
+    "Selatan": ["PROTON", "Batu Pahat", "Bukit Katil", "Pasir Gudang", "Tangkak", "Selandar", "Mersing"],
+    "Pantai Timur": ["Kemaman", "Jerantut", "Kota Bharu", "Kuala Terengganu", "Kuantan", "Marang"],
+    "Sabah, Sarawak & Labuan": ["Bintulu", "Labuan", "Kota Kinabalu", "Kota Samarahan", "Miri", "Sandakan", "Serian"]
+  },
+
   // 4) Senarai lokasi (rujukan: Lokasi Persijilan ISO 9001:2015 JTM)
   KAMPUS: [
     "Ibu Pejabat JTM",
