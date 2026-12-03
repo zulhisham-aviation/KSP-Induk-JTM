@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard KSP — JTM</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="dash">
+  <header class="top">
+    <div class="top-in">
+      <div>
+        <div class="eyebrow">Jabatan Tenaga Manusia · Sistem Pengurusan Kualiti</div>
+        <h1>Dashboard Laporan KSP <span id="yr"></span></h1>
+      </div>
+      <nav class="top-links"><a href="index.html">Borang</a><a href="dashboard.html" class="on">Dashboard</a></nav>
+    </div>
+  </header>
+
+  <section id="login" class="login">
+    <div class="login-box">
+      <h2>Akses Urus Setia</h2>
+      <p class="muted small">Masukkan Kunci Admin yang ditetapkan dalam Google Apps Script. Kunci ini tidak disimpan dalam GitHub.</p>
+      <form id="loginForm">
+        <input type="password" id="key" placeholder="Kunci Admin" autocomplete="current-password">
+        <button class="btn primary" type="submit">Masuk</button>
+      </form>
+      <p id="loginErr" class="err-text"></p>
+      <p id="demoWrap" class="small" hidden>Belum disambung ke Google Sheet. <button type="button" class="linkbtn" id="btnDemo">Lihat dengan data contoh</button></p>
+    </div>
+  </section>
+
+  <main id="app" class="dash-main" hidden>
+    <div id="demoBanner" class="banner warn" hidden>Paparan contoh — data rekaan untuk tujuan demonstrasi sahaja.</div>
+    <div class="toolbar">
+      <div class="muted small" id="lastLoad"></div>
+      <div class="tb-actions">
+        <button class="btn ghost" id="btnReload">Muat semula</button>
+        <button class="btn ghost" id="btnCsv">Muat turun ringkasan (CSV)</button>
+        <button class="btn ghost" id="btnJson">Muat turun data penuh (JSON)</button>
+        <button class="btn ghost" id="btnLogout">Log keluar</button>
+      </div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Pencapaian mengikut kampus</h2>
+        <div class="filters">
+          <input type="search" id="q" placeholder="Cari kampus…">
+          <select id="scope">
+            <option value="kpi">KPI sahaja</option>
+            <option value="all">Semua penunjuk</option>
+          </select>
+          <select id="show">
+            <option value="all">Semua kampus</option>
+            <option value="done">Sudah hantar</option>
+            <option value="pending">Belum hantar</option>
+          </select>
+        </div>
+      </div>
+      <div class="legend small"><span class="dot st-ok"></span>Capai sasaran <span class="dot st-warn"></span>≥ 90% sasaran <span class="dot st-bad"></span>&lt; 90% sasaran <span class="dot st-none"></span>Tiada data</div>
+      <div class="tbl-wrap"><table class="tbl heat" id="heat"></table></div>
+    </div>
+
+    <div class="two">
+      <div class="panel"><h2>Rumusan keberkesanan SPK</h2><div id="rumusan"></div></div>
+      <div class="panel"><h2>Audit & aduan (semua kampus)</h2><div id="audit"></div></div>
+    </div>
+  </main>
+
+  <div id="report" class="report" hidden>
+    <div class="report-bar">
+      <button class="btn ghost" id="btnBack">← Kembali</button>
+      <button class="btn primary" id="btnPrint">Cetak / Simpan PDF</button>
+    </div>
+    <div id="reportBody" class="report-body"></div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/schema.js"></script>
+  <script src="assets/render.js"></script>
+  <script src="assets/dashboard.js"></script>
+</body>
+</html>
