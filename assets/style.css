@@ -57,7 +57,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #9cc0ef; border-c
 input[readonly] { background: var(--none-bg); }
 textarea { resize: vertical; }
 input.err, select.err, textarea.err { border-color: var(--bad); outline: 2px solid #f3b5b0; }
-input:invalid:not(:placeholder-shown) { border-color: var(--bad); }
+input:user-invalid, select:user-invalid { border-color: var(--bad); }
 output.calc { display: inline-block; min-width: 70px; padding: 7px 9px; background: #eef3fa; border-radius: 7px; font-weight: 600; color: var(--navy); text-align: right; }
 
 /* tables */
