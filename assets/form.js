@@ -1,0 +1,174 @@
+(function () {
+  const C = window.KSP_CONFIG, R = window.KSPRender;
+  const KEY = `ksp-draf-${KSP.TAHUN}`;
+  const form = document.getElementById("form");
+  const secWrap = document.getElementById("sections");
+  const connected = C.APPS_SCRIPT_URL && /^https:\/\/script\.google\.com\//.test(C.APPS_SCRIPT_URL);
+
+  document.getElementById("yr").textContent = KSP.TAHUN;
+  document.getElementById("demo").hidden = connected;
+  document.getElementById("contact").innerHTML =
+    `<div class="side-title">Pertanyaan</div><div>${R.esc(C.HUBUNGI_NAMA || "")}</div>` +
+    (C.HUBUNGI_EMEL ? `<div><a href="mailto:${R.esc(C.HUBUNGI_EMEL)}">${R.esc(C.HUBUNGI_EMEL)}</a></div>` : "") +
+    (C.HUBUNGI_TELEFON ? `<div><a href="tel:${R.esc(C.HUBUNGI_TELEFON.replace(/\s/g, ""))}">${R.esc(C.HUBUNGI_TELEFON)}</a></div>` : "");
+
+  /* ---------- simpan & muat data ---------- */
+  function store() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
+  function persist(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+
+  function collect() {
+    const d = {};
+    form.querySelectorAll("[name]").forEach(el => {
+      if (el.type === "radio") { if (el.checked) d[el.name] = el.value; return; }
+      if (el.value !== "") d[el.name] = el.value;
+    });
+    return d;
+  }
+
+  function render(data) {
+    secWrap.innerHTML = KSP.SECTIONS.map(s => R.section(s, data, "edit")).join("");
+    document.getElementById("nav").innerHTML = KSP.SECTIONS.map(s =>
+      `<li><a href="#sec-${s.id}" data-sec="${s.id}"><span>${R.esc(s.short)}</span><i data-prog="${s.id}"></i></a></li>`).join("");
+    update();
+  }
+
+  function progress(data) {
+    KSP.SECTIONS.forEach(s => {
+      const el = document.getElementById("sec-" + s.id);
+      const inputs = [...el.querySelectorAll("[name]")].filter(i => i.type !== "hidden" && !i.readOnly);
+      const names = [...new Set(inputs.map(i => i.name))];
+      const filled = names.filter(n => data[n] !== undefined && data[n] !== "").length;
+      const p = document.querySelector(`[data-prog="${s.id}"]`);
+      p.textContent = `${filled}/${names.length}`;
+      p.className = filled === 0 ? "" : filled >= names.length ? "full" : "part";
+    });
+  }
+
+  let timer;
+  function update() {
+    const d = collect();
+    R.refreshCalcs(form, d);
+    progress(d);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (persist(d)) document.getElementById("saveState").textContent = "Draf disimpan " + new Date().toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit" });
+    }, 600);
+  }
+
+  form.addEventListener("input", update);
+  form.addEventListener("change", update);
+
+  // tambah / padam baris jadual dinamik
+  form.addEventListener("click", e => {
+    const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
+    if (!add && !del) return;
+    const d = collect();
+    const id = (add || del).dataset.add || del.dataset.del;
+    const b = KSP.getBlock(id);
+    let n = Number(d[`${id}.__n`]) || 0;
+    if (add) n++;
+    else {
+      const r = Number(del.dataset.row);
+      for (let i = r; i < n - 1; i++) b.cols.forEach(c => {
+        const nx = d[`${id}.${i + 1}.${c.id}`];
+        if (nx === undefined) delete d[`${id}.${i}.${c.id}`]; else d[`${id}.${i}.${c.id}`] = nx;
+      });
+      b.cols.forEach(c => delete d[`${id}.${n - 1}.${c.id}`]);
+      n = Math.max(n - 1, b.minRows || 1);
+    }
+    d[`${id}.__n`] = String(n);
+    document.getElementById("blk-" + id).outerHTML = R.block(b, d, "edit");
+    update();
+  });
+
+  // sorot bahagian aktif dalam menu
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting) document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.sec === en.target.id.slice(4)));
+  }), { rootMargin: "-30% 0px -60% 0px" });
+
+  render(store());
+  document.querySelectorAll(".sec").forEach(s => io.observe(s));
+
+  /* ---------- modal ---------- */
+  function modal(title, body, actions) {
+    const m = document.getElementById("modal");
+    document.getElementById("mTitle").textContent = title;
+    document.getElementById("mBody").innerHTML = body;
+    const a = document.getElementById("mActions");
+    a.innerHTML = "";
+    (actions || [{ label: "Tutup", primary: true }]).forEach(ac => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn " + (ac.primary ? "primary" : "ghost");
+      b.textContent = ac.label;
+      b.onclick = () => { m.hidden = true; ac.fn && ac.fn(); };
+      a.appendChild(b);
+    });
+    m.hidden = false;
+  }
+
+  /* ---------- butang sisi ---------- */
+  document.getElementById("btnDraft").onclick = () => { persist(collect()); modal("Draf disimpan", "<p>Draf disimpan dalam pelayar ini. Untuk sambung di komputer lain, gunakan <b>Muat turun salinan</b>.</p>"); };
+  document.getElementById("btnClear").onclick = () => modal("Kosongkan borang?", "<p>Semua isian dalam pelayar ini akan dipadam. Hantaran yang sudah dihantar tidak terjejas.</p>",
+    [{ label: "Batal" }, { label: "Ya, kosongkan", primary: true, fn: () => { localStorage.removeItem(KEY); render({}); } }]);
+  document.getElementById("btnExport").onclick = () => {
+    const d = collect();
+    const blob = new Blob([JSON.stringify({ ksp: KSP.TAHUN, data: d }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `KSP_${KSP.TAHUN}_${(d["asas.kampus"] || "draf").replace(/[^\w]+/g, "_")}.json`;
+    a.click();
+  };
+  document.getElementById("fileImport").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => {
+      const j = JSON.parse(t);
+      render(j.data || {}); persist(collect());
+      modal("Salinan dibuka", "<p>Isian daripada fail telah dimuatkan.</p>");
+    }).catch(() => modal("Ralat", "<p>Fail tidak sah.</p>"));
+    e.target.value = "";
+  };
+
+  /* ---------- hantar ---------- */
+  function summary(d) {
+    const comp = KSP.computeAll(d), s = {};
+    KSP.indicators().forEach(i => { const v = KSP.achievement(i.block, d, comp); s[i.id] = v === null ? "" : Math.round(v * 10) / 10; });
+    s.rumusan = d.rumusan || "";
+    return s;
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const d = collect();
+    const miss = [...form.querySelectorAll("[required]")].filter(el => !el.value);
+    const bad = [...form.querySelectorAll("input,select,textarea")].filter(el => !el.checkValidity());
+    if (miss.length || bad.length) {
+      const el = miss[0] || bad[0];
+      el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus();
+      el.classList.add("err"); setTimeout(() => el.classList.remove("err"), 2500);
+      return modal("Borang belum lengkap", miss.length
+        ? "<p>Sila isi semua medan wajib (<b class='req'>*</b>) di bahagian Maklumat Asas.</p>"
+        : "<p>Terdapat nilai yang tidak sah (contoh: peratus melebihi 100 atau e-mel tidak betul).</p>");
+    }
+    if (!connected) return modal("Mod demo", "<p>URL Web App belum ditetapkan dalam <code>assets/config.js</code>. Data tidak dihantar.</p>");
+    modal("Hantar laporan?", `<p>Anda akan menghantar Laporan KSP ${KSP.TAHUN} bagi <b>${R.esc(d["asas.kampus"])}</b>.</p><p class="small muted">Jika kampus ini sudah menghantar, hantaran baharu akan menggantikan yang lama.</p>`,
+      [{ label: "Batal" }, { label: "Hantar", primary: true, fn: () => send(d) }]);
+  });
+
+  function send(d) {
+    const btn = document.getElementById("btnSubmit");
+    btn.disabled = true; btn.textContent = "Menghantar…";
+    fetch(C.APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "submit", data: d, summary: summary(d) })
+    }).then(r => r.json()).then(res => {
+      if (!res.ok) throw new Error(res.error || "Ralat pelayan");
+      persist(d);
+      modal("Laporan berjaya dihantar ✓",
+        `<p>Terima kasih. Laporan KSP <b>${R.esc(d["asas.kampus"])}</b> telah ${res.updated ? "dikemas kini" : "diterima"}.</p>
+         <p>No. rujukan: <b>${R.esc(res.ref)}</b><br><span class="small muted">${R.esc(res.time || "")}</span></p>`);
+    }).catch(err => modal("Penghantaran gagal",
+      `<p>${R.esc(err.message)}</p><p class="small">Draf anda masih selamat dalam pelayar ini. Cuba lagi atau hubungi ${R.esc(C.HUBUNGI_EMEL || "urus setia")}.</p>`))
+      .finally(() => { btn.disabled = false; btn.textContent = "Hantar Laporan"; });
+  }
+})();
