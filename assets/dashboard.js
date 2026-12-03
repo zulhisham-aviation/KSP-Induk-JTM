@@ -6,8 +6,15 @@
     good: "#0aac23", warn: "#fbb315", crit: "#dc3c3d", none: "#b8c0cc" };
   const short = k => k.replace("ADTEC JTM Kampus ", "").replace(/ \(.*\)$/, "");
   let rows = [], demo = false, charts = {}, zoneFilter = "";
+  let tahun = KSP.TAHUN;
 
-  $("yr").textContent = $("yr2").textContent = KSP.TAHUN;
+  // senarai tahun: dari 2026 hingga tahun semasa / tahun dalam config
+  const thisYear = new Date().getFullYear();
+  const years = []; for (let y = Math.max(KSP.TAHUN, thisYear); y >= 2026; y--) years.push(y);
+  $("yearSel").innerHTML = years.map(y => `<option ${y === tahun ? "selected" : ""}>${y}</option>`).join("");
+  const setYearLabels = () => { $("yr").textContent = $("yr2").textContent = tahun; };
+  setYearLabels();
+  $("yearSel").onchange = () => { tahun = Number($("yearSel").value); setYearLabels(); demo ? show() : load(sessionStorage.getItem("ksp-key")); };
 
   /* ---------- wilayah ---------- */
   const W = C.WILAYAH || {};
@@ -25,7 +32,7 @@
   function load(key) {
     if (!connected) { $("loginErr").textContent = "URL Web App belum ditetapkan dalam assets/config.js."; return; }
     $("loginErr").textContent = "Memuatkan…";
-    fetch(`${C.APPS_SCRIPT_URL}?action=list&tahun=${KSP.TAHUN}&key=${encodeURIComponent(key)}`)
+    fetch(`${C.APPS_SCRIPT_URL}?action=list&tahun=${tahun}&key=${encodeURIComponent(key)}`)
       .then(r => r.json()).then(res => {
         if (!res.ok) throw new Error(res.error || "Ralat");
         sessionStorage.setItem("ksp-key", key);
@@ -70,7 +77,7 @@
     const kpis = KSP.indicators().filter(i => i.kpi);
     let ok = 0, n = 0; rows.forEach(r => kpis.forEach(i => { const v = ach(i, r); if (v !== null) { n++; if (v >= i.target) ok++; } }));
     const pend = all.filter(x => !x.row).length;
-    $("heroSub").textContent = `${done} daripada ${all.length} lokasi telah menghantar laporan` + (pend ? ` · ${pend} belum hantar` : " · semua sudah hantar 🎉");
+    $("heroSub").textContent = rows.length === 0 && tahun !== KSP.TAHUN ? `Tiada data bagi tahun ${tahun}.` : `${done} daripada ${all.length} lokasi telah menghantar laporan` + (pend ? ` · ${pend} belum hantar` : " · semua sudah hantar 🎉");
     const last = rows.slice().sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
     $("heroStats").innerHTML = [
       [done, "Sudah hantar"], [pend, "Belum hantar"],
@@ -207,7 +214,7 @@
       if (!x.row) { h += `<tr class="pending"><th class="rowh">${R.esc(x.kampus)}${zt}</th><td><span class="tag">Belum hantar</span></td>${inds.map(() => "<td></td>").join("")}<td></td></tr>`; return; }
       h += `<tr><th class="rowh">${R.esc(x.kampus)}${zt}</th><td><span class="tag ok">Dihantar</span><div class="small muted">${R.esc(x.row.time || "")}</div></td>` +
         inds.map(i => { const v = ach(i, x.row), c = R.statusClass(v, i.target); return `<td class="hc ${c}" title="${R.esc(i.label)}: ${stLabel(c)}">${v === null ? "–" : `<span class="ic">${stIcon(c)}</span>${v.toFixed(1)}%`}</td>`; }).join("") +
-        `<td><button class="btn tiny" data-view="${R.esc(x.kampus)}">Lihat laporan</button></td></tr>`;
+        `<td><button class="btn tiny" data-view="${R.esc(x.kampus)}">Lihat laporan</button><button class="btn tiny del" data-del="${R.esc(x.kampus)}" title="Padam hantaran ini">🗑 Padam</button></td></tr>`;
     });
     if (rows.length) h += `<tr class="total"><th class="rowh">Purata semua kampus</th><td></td>` + inds.map(i => { const a = avgOf(i), c = R.statusClass(a, i.target); return `<td class="hc ${c}">${a === null ? "–" : a.toFixed(1) + "%"}</td>`; }).join("") + `<td></td></tr>`;
     $("heat").innerHTML = h + "</tbody>";
@@ -219,7 +226,7 @@
     const b = e.target.closest("[data-view]"); if (!b) return;
     const r = rows.find(x => x.kampus === b.dataset.view); if (!r) return;
     $("reportBody").innerHTML =
-      `<div class="rep-head"><h1>LAPORAN KAJIAN SEMULA PENGURUSAN (KSP) TAHUN ${KSP.TAHUN}</h1><div>NAMA KAMPUS: <b>${R.esc(r.kampus)}</b></div>
+      `<div class="rep-head"><h1>LAPORAN KAJIAN SEMULA PENGURUSAN (KSP) TAHUN ${tahun}</h1><div>NAMA KAMPUS: <b>${R.esc(r.kampus)}</b></div>
        <div class="small muted">No. rujukan ${R.esc(r.ref || "")} · Dihantar ${R.esc(r.time || "")}</div></div>` +
       KSP.SECTIONS.map(s => R.section(s, r.data, "view")).join("");
     R.refreshCalcs($("reportBody"), r.data);
@@ -228,6 +235,35 @@
   $("btnBack").onclick = () => { $("report").hidden = true; $("app").hidden = false; };
   $("btnPrint").onclick = () => window.print();
 
+  /* ---------- padam hantaran ---------- */
+  function modal(title, body, actions) {
+    $("mTitle").textContent = title; $("mBody").innerHTML = body;
+    const a = $("mActions"); a.innerHTML = "";
+    (actions || [{ label: "Tutup", primary: true }]).forEach(ac => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "btn " + (ac.cls || (ac.primary ? "primary" : "ghost")); b.textContent = ac.label;
+      b.onclick = () => { $("modal").hidden = true; ac.fn && ac.fn(); }; a.appendChild(b);
+    });
+    $("modal").hidden = false;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    const r = rows.find(x => x.kampus === b.dataset.del); if (!r) return;
+    if (demo) return modal("Mod contoh", "<p>Padam tidak tersedia dalam paparan contoh.</p>");
+    modal("Padam hantaran?", `<p>Hantaran <b>${R.esc(r.kampus)}</b> bagi tahun ${tahun} (No. rujukan ${R.esc(r.ref)}) akan dipadam daripada Google Sheet.</p>
+      <p class="small muted">Kampus boleh menghantar semula melalui borang selepas ini. Tindakan ini direkodkan dalam helaian Log.</p>`,
+      [{ label: "Batal" }, { label: "Ya, padam", cls: "danger-fill", fn: () => doDelete(r) }]);
+  });
+  function doDelete(r) {
+    fetch(C.APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "delete", key: sessionStorage.getItem("ksp-key"), kampus: r.kampus, tahun }) })
+      .then(x => x.json()).then(res => {
+        if (!res.ok) throw new Error(res.error || "Ralat");
+        modal("Dipadam ✓", `<p>Hantaran ${R.esc(r.kampus)} (${R.esc(res.ref)}) telah dipadam.</p>`);
+        load(sessionStorage.getItem("ksp-key"));
+      }).catch(err => modal("Gagal memadam", `<p>${R.esc(err.message)}</p>`));
+  }
+
   /* ---------- muat turun ---------- */
   function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
   $("btnCsv").onclick = () => {
@@ -235,9 +271,9 @@
     const lines = [["Kampus", "Wilayah", "Status", "No Rujukan", "Tarikh Hantar", "Penyedia", "Emel", ...inds.map(i => i.label + " (%)"), "Rumusan SPK"]];
     byCampus().forEach(x => { const r = x.row;
       lines.push(r ? [x.kampus, x.zone, "Dihantar", r.ref, r.time, r.penyedia, r.emel, ...inds.map(i => { const v = ach(i, r); return v === null ? "" : v.toFixed(1); }), r.data.rumusan || ""] : [x.kampus, x.zone, "Belum hantar"]); });
-    download(`Ringkasan_KSP_${KSP.TAHUN}.csv`, "﻿" + lines.map(l => l.map(c => `"${String(c === undefined ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n"), "text/csv");
+    download(`Ringkasan_KSP_${tahun}.csv`, "﻿" + lines.map(l => l.map(c => `"${String(c === undefined ? "" : c).replace(/"/g, '""')}"`).join(",")).join("\r\n"), "text/csv");
   };
-  $("btnJson").onclick = () => download(`Data_KSP_${KSP.TAHUN}.json`, JSON.stringify(rows.map(({ comp, ...r }) => r), null, 1), "application/json");
+  $("btnJson").onclick = () => download(`Data_KSP_${tahun}.json`, JSON.stringify(rows.map(({ comp, ...r }) => r), null, 1), "application/json");
 
   /* ---------- data contoh ---------- */
   function sample() {
