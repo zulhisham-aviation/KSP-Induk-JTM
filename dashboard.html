@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard KSP — JTM</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="stylesheet" href="assets/style.css?v=3">
+  <link rel="stylesheet" href="assets/dashboard.css?v=3">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body class="dash">
   <header class="top">
     <div class="top-in">
       <div>
-        <div class="eyebrow">Jabatan Tenaga Manusia · Sistem Pengurusan Kualiti</div>
+        <div class="eyebrow">Jabatan Tenaga Manusia · Sistem Pengurusan Kualiti ISO 9001:2015</div>
         <h1>Dashboard Laporan KSP <span id="yr"></span></h1>
       </div>
       <nav class="top-links"><a href="index.html">Borang</a><a href="dashboard.html" class="on">Dashboard</a></nav>
@@ -27,47 +29,89 @@
         <button class="btn primary" type="submit">Masuk</button>
       </form>
       <p id="loginErr" class="err-text"></p>
-      <p id="demoWrap" class="small" hidden>Belum disambung ke Google Sheet. <button type="button" class="linkbtn" id="btnDemo">Lihat dengan data contoh</button></p>
+      <p class="small"><button type="button" class="linkbtn" id="btnDemo">Lihat dengan data contoh</button></p>
     </div>
   </section>
 
   <main id="app" class="dash-main" hidden>
     <div id="demoBanner" class="banner warn" hidden>Paparan contoh — data rekaan untuk tujuan demonstrasi sahaja.</div>
-    <div class="toolbar">
-      <div class="muted small" id="lastLoad"></div>
-      <div class="tb-actions">
-        <button class="btn ghost" id="btnReload">Muat semula</button>
-        <button class="btn ghost" id="btnCsv">Muat turun ringkasan (CSV)</button>
-        <button class="btn ghost" id="btnJson">Muat turun data penuh (JSON)</button>
-        <button class="btn ghost" id="btnLogout">Log keluar</button>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" class="ring-bg"/>
+          <circle cx="60" cy="60" r="50" class="ring-fg" id="ringFg"/>
+        </svg>
+        <div class="ring-text"><b id="ringPct">0%</b><span>dihantar</span></div>
       </div>
-    </div>
+      <div class="hero-body">
+        <div class="hero-title">Status penghantaran Laporan KSP <span id="yr2"></span></div>
+        <div class="hero-sub" id="heroSub"></div>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn light" id="btnReload">↻ Muat semula</button>
+        <button class="btn light" id="btnCsv">⬇ Ringkasan CSV</button>
+        <button class="btn light" id="btnJson">⬇ Data penuh JSON</button>
+        <button class="btn light" id="btnLogout">Log keluar</button>
+        <div class="small hero-time" id="lastLoad"></div>
+      </div>
+    </section>
 
-    <div class="cards" id="cards"></div>
+    <!-- KPI TILES -->
+    <section class="kpi-grid" id="kpiTiles"></section>
 
+    <!-- CHARTS ROW 1 -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-h"><h2>Purata pencapaian KPI berbanding sasaran</h2><span class="hint">Garis hitam = sasaran</span></div>
+        <div class="chart-box tall"><canvas id="chKpi" aria-label="Purata pencapaian KPI"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>Penghantaran mengikut wilayah</h2><span class="hint">Klik bar untuk tapis jadual</span></div>
+        <div class="chart-box tall"><canvas id="chZone" aria-label="Penghantaran mengikut wilayah"></canvas></div>
+      </div>
+    </section>
+
+    <!-- CHARTS ROW 2 -->
+    <section class="grid-3">
+      <div class="panel span2">
+        <div class="panel-h"><h2>Pecahan aduan mengikut kategori (semua kampus)</h2><span class="hint">SISPAA + saluran lain</span></div>
+        <div class="chart-box tall"><canvas id="chAduan" aria-label="Pecahan aduan mengikut kategori"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>Rumusan keberkesanan SPK</h2></div>
+        <div class="chart-box"><canvas id="chRumusan" aria-label="Rumusan keberkesanan SPK"></canvas></div>
+        <div id="rumusanLegend" class="legend-list"></div>
+      </div>
+    </section>
+
+    <!-- ROW 3 -->
+    <section class="grid-3">
+      <div class="panel span2">
+        <div class="panel-h"><h2>Penemuan audit mengikut kampus</h2><span class="hint">OFI & NCR audit dalam + luar · 10 tertinggi</span></div>
+        <div class="chart-box tall"><canvas id="chAudit" aria-label="Penemuan audit"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>🏆 Kampus terbaik</h2><span class="hint">Bil. KPI capai sasaran</span></div>
+        <ol class="leader" id="leader"></ol>
+      </div>
+    </section>
+
+    <!-- HEATMAP -->
     <div class="panel">
-      <div class="panel-head">
+      <div class="panel-h wrap">
         <h2>Pencapaian mengikut kampus</h2>
         <div class="filters">
           <input type="search" id="q" placeholder="Cari kampus…">
-          <select id="scope">
-            <option value="kpi">KPI sahaja</option>
-            <option value="all">Semua penunjuk</option>
-          </select>
-          <select id="show">
-            <option value="all">Semua kampus</option>
-            <option value="done">Sudah hantar</option>
-            <option value="pending">Belum hantar</option>
-          </select>
+          <select id="zone"><option value="">Semua wilayah</option></select>
+          <select id="scope"><option value="kpi">KPI sahaja</option><option value="all">Semua penunjuk</option></select>
+          <select id="show"><option value="all">Semua kampus</option><option value="done">Sudah hantar</option><option value="pending">Belum hantar</option></select>
         </div>
       </div>
-      <div class="legend small"><span class="dot st-ok"></span>Capai sasaran <span class="dot st-warn"></span>≥ 90% sasaran <span class="dot st-bad"></span>&lt; 90% sasaran <span class="dot st-none"></span>Tiada data</div>
+      <div class="legend small"><span class="dot st-ok"></span>✔ Capai sasaran <span class="dot st-warn"></span>▲ ≥ 90% sasaran <span class="dot st-bad"></span>▼ &lt; 90% sasaran <span class="dot st-none"></span>Tiada data</div>
       <div class="tbl-wrap"><table class="tbl heat" id="heat"></table></div>
-    </div>
-
-    <div class="two">
-      <div class="panel"><h2>Rumusan keberkesanan SPK</h2><div id="rumusan"></div></div>
-      <div class="panel"><h2>Audit & aduan (semua kampus)</h2><div id="audit"></div></div>
     </div>
   </main>
 
@@ -79,9 +123,11 @@
     <div id="reportBody" class="report-body"></div>
   </div>
 
-  <script src="assets/config.js?v=2"></script>
-  <script src="assets/schema.js?v=2"></script>
-  <script src="assets/render.js?v=2"></script>
-  <script src="assets/dashboard.js?v=2"></script>
+  <div id="tip" class="tip" hidden></div>
+
+  <script src="assets/config.js?v=3"></script>
+  <script src="assets/schema.js?v=3"></script>
+  <script src="assets/render.js?v=3"></script>
+  <script src="assets/dashboard.js?v=3"></script>
 </body>
 </html>
