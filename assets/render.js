@@ -59,14 +59,14 @@
       }).join("") + `</div>`;
     } else if (b.type === "ratio") {
       const multi = b.parts.length > 1 || b.parts[0].label;
-      h += `<div class="tbl-wrap"><table class="tbl ratio"><thead><tr>${multi ? "<th>Tempoh / Perkara</th>" : ""}<th>${esc(b.parts[0].x)}</th><th>${esc(b.parts[0].y)}</th><th>Peratus</th></tr></thead><tbody>`;
+      h += `<div class="tbl-wrap"><table class="tbl ratio"><thead><tr>${multi ? "<th>Tempoh / Perkara</th>" : ""}<th>${esc(b.parts[0].x)}</th><th>${esc(b.parts[0].y)}</th>${b.direct ? "<th>atau Peratus terus (%)</th>" : ""}<th>Peratus</th></tr></thead><tbody>`;
       b.parts.forEach(p => {
         const fx = { kind: "number" }, fy = { kind: "number" };
         h += `<tr>${multi ? `<th class="rowh">${esc(p.label || "")}${p.list ? `<div class="sub">${input(`${b.id}.${p.k}_list`, { kind: "text" }, data, mode).replace("<input", `<input placeholder="${esc(p.list)}"`)}</div>` : ""}</th>` : ""}
-          <td>${input(`${b.id}.${p.k}_x`, fx, data, mode)}</td><td>${input(`${b.id}.${p.k}_y`, fy, data, mode)}</td>
+          <td>${input(`${b.id}.${p.k}_x`, fx, data, mode)}</td><td>${input(`${b.id}.${p.k}_y`, fy, data, mode)}</td>${b.direct ? `<td>${input(`${b.id}.${p.k}_pd`, { kind: "number" }, data, mode)}</td>` : ""}
           <td><output class="calc" data-calc="${b.id}.${p.k}_pct" data-unit="%">–</output></td></tr>`;
       });
-      if (b.total) h += `<tr class="total"><th class="rowh">Peratus Pencapaian Tahunan<br><small>((Y1+Y2)/(X1+X2)) × 100%</small></th><td></td><td></td><td><output class="calc" data-calc="${b.id}.total_pct" data-unit="%">–</output></td></tr>`;
+      if (b.total) h += `<tr class="total"><th class="rowh">Peratus Pencapaian Tahunan<br><small>((Y1+Y2)/(X1+X2)) × 100%</small></th><td></td><td></td>${b.direct ? `<td>${input(`${b.id}.total_pd`, { kind: "number" }, data, mode)}</td>` : ""}<td><output class="calc" data-calc="${b.id}.total_pct" data-unit="%">–</output></td></tr>`;
       h += `</tbody></table></div>`;
       if (b.extras) h += `<div class="fields">` + b.extras.map(f => `<label class="fld ${f.kind === "textarea" ? "span2" : ""}"><span>${esc(f.label)}${f.unit ? ` (${f.unit})` : ""}</span>${input(`${b.id}.${f.id}`, f, data, mode)}</label>`).join("") + `</div>`;
     } else if (b.type === "grid" || b.type === "dyn") {

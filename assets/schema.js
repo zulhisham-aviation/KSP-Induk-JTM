@@ -223,7 +223,7 @@
       id: "b33", title: "3.3 Prestasi Proses & Keakuran Produk/Perkhidmatan", short: "3.3 Kajian",
       blocks: [
         {
-          type: "ratio", id: "k1", label: "Kajian SPePL", target: 100, pic: "BPPL", total: true,
+          type: "ratio", id: "k1", direct: true, label: "Kajian SPePL", target: 100, pic: "BPPL", total: true,
           title: "1. Kajian Sistem Pengurusan e-Penilaian Latihan (SPePL)",
           parts: [
             { k: "s1", label: `Sesi 1/${Y}`, x: "Jumlah pelajar", y: "Bil. pelajar membuat penilaian" },
@@ -232,7 +232,7 @@
           extras: [TA("kesimpulan", "Kesimpulan kajian")]
         },
         {
-          type: "ratio", id: "k2", label: "Kajian SKPG", target: 100, pic: "CESS", total: true,
+          type: "ratio", id: "k2", direct: true, label: "Kajian SKPG", target: 100, pic: "CESS", total: true,
           title: "2. Kajian Pengesanan Graduan (SKPG-TVET)",
           parts: [
             { k: "s1", label: `Sesi 1/${P}`, x: "Jumlah graduan", y: "Bil. graduan menjawab" },
@@ -250,17 +250,18 @@
           title: "4. Kajian Indikasi Kompetensi Online (IKON)",
           note: "Pencapaian = (Bil. pengajar dicerap / 20 orang) × 100%",
           fields: [N("dicerap", "Bil. pengajar dicerap"),
-            { id: "pct", label: "Pencapaian", kind: "calc", unit: "%", calc: g => pct(g("dicerap"), 20) },
+            N("pctd", "atau Peratus pencapaian terus (jika tiada bilangan)", { unit: "%" }),
+            { id: "pct", label: "Pencapaian", kind: "calc", unit: "%", calc: g => g("dicerap") !== null ? pct(g("dicerap"), 20) : g("pctd") },
             TA("kesimpulan", "Kesimpulan kajian")]
         },
         {
-          type: "ratio", id: "k5", label: "Penilaian KJP", target: 100, pic: "CESS",
+          type: "ratio", id: "k5", direct: true, label: "Penilaian KJP", target: 100, pic: "CESS",
           title: "5. Penilaian Kursus Jangka Pendek ADTEC JTM",
           parts: [{ k: "a", x: "Jumlah peserta KJP", y: "Bil. peserta membuat penilaian" }],
           extras: [N("kepuasan", "Peratus tahap kepuasan peserta KJP", { unit: "%", max: 100 }), TA("kesimpulan", "Kesimpulan kajian")]
         },
         {
-          type: "ratio", id: "k6", label: "Pengesanan KJP", target: 100, pic: "CESS",
+          type: "ratio", id: "k6", direct: true, label: "Pengesanan KJP", target: 100, pic: "CESS",
           title: "6. Kajian Pengesanan Kursus Jangka Pendek ADTEC JTM",
           parts: [{ k: "a", x: "Jumlah peserta KJP", y: "Bil. peserta menjawab pengesanan" }],
           extras: [N("naik", "Peratus peserta KJP (Profesional) mendapat kenaikan pendapatan selepas 6 bulan", { unit: "%", max: 100 }), TA("kesimpulan", "Kesimpulan kajian")]
@@ -311,8 +312,8 @@
           type: "grid", id: "pembekal2", title: `Markah pencapaian pembekal perkhidmatan (${Y}) — Skala %`,
           rowHead: "Perkhidmatan",
           rows: ["Makanan Bermasak", "Kawalan Keselamatan", "Perkhidmatan Pembersihan"],
-          cols: [N("bil", "Bil. Pembekal"), N("ok", "Memuaskan (70%–100%)"), N("tak", "Tidak Memuaskan (0%–69%)")],
-          sum: ["bil", "ok", "tak"]
+          cols: [N("bil", "Bil. Pembekal"), T("ok", "Memuaskan (70%–100%)"), T("tak", "Tidak Memuaskan (0%–69%)")],
+          sum: ["bil"]
         }
       ]
     },
@@ -436,10 +437,19 @@
         let sx = 0, sy = 0, any = false;
         b.parts.forEach(p => {
           const x = G(`${b.id}.${p.k}_x`), y = G(`${b.id}.${p.k}_y`);
-          out[`${b.id}.${p.k}_pct`] = pct(y, x);
+          let v = pct(y, x);
+          if (v === null && b.direct) v = G(`${b.id}.${p.k}_pd`);
+          out[`${b.id}.${p.k}_pct`] = v;
           if (x !== null && y !== null) { sx += x; sy += y; any = true; }
         });
-        if (b.total) out[`${b.id}.total_pct`] = any ? pct(sy, sx) : null;
+        if (b.total) {
+          let t = any ? pct(sy, sx) : null;
+          if (t === null && b.direct) {
+            t = G(`${b.id}.total_pd`);
+            if (t === null) { const ps = b.parts.map(p => out[`${b.id}.${p.k}_pct`]).filter(v => v !== null); t = ps.length ? ps.reduce((a, c) => a + c, 0) / ps.length : null; }
+          }
+          out[`${b.id}.total_pct`] = t;
+        }
       } else if (b.type === "grid" || b.type === "dyn") {
         const n = b.type === "grid" ? b.rows.length : Math.max(Number(data[`${b.id}.__n`]) || 0, 0);
         const calcCols = b.cols.filter(c => c.kind === "calc");
