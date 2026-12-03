@@ -64,6 +64,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const body = JSON.parse(e.postData.contents);
+    if (body.action === 'delete') return padam(body);
     if (body.action !== 'submit') return out({ ok: false, error: 'Tindakan tidak sah' });
     const d = body.data || {};
     const kampus = String(d['asas.kampus'] || '').trim();
@@ -90,7 +91,7 @@ function doPost(e) {
       count = Number(sh.getRange(rowNo, 9).getValue() || 0) + 1;
     } else {
       rowNo = last + 1;
-      ref = 'KSP' + tahun + '-' + ('00' + (rowNo - 1)).slice(-3);
+      ref = nextRef(sh, tahun);
     }
     const s = body.summary || {};
     const row = [ref, kampus, tahun, safe(d['asas.penyedia']), safe(d['asas.jawatan']), safe(d['asas.emel']), safe(d['asas.telefon']), now, count]
@@ -112,10 +113,46 @@ function doPost(e) {
   }
 }
 
+/* ---------------- No. rujukan unik bagi setiap tahun ---------------- */
+function nextRef(sh, tahun) {
+  const last = sh.getLastRow();
+  const pre = 'KSP' + tahun + '-';
+  let max = 0;
+  if (last > 1) sh.getRange(2, 1, last - 1, 1).getDisplayValues().forEach(r => {
+    const v = String(r[0]);
+    if (v.indexOf(pre) === 0) max = Math.max(max, Number(v.slice(pre.length)) || 0);
+  });
+  const lg = SpreadsheetApp.getActive().getSheetByName(SHEET_LOG);   // elak guna semula nombor yang pernah dipadam
+  if (lg && lg.getLastRow() > 1) lg.getRange(2, 2, lg.getLastRow() - 1, 1).getDisplayValues().forEach(r => {
+    const v = String(r[0]);
+    if (v.indexOf(pre) === 0) max = Math.max(max, Number(v.slice(pre.length)) || 0);
+  });
+  return pre + ('00' + (max + 1)).slice(-3);
+}
+
+/* ---------------- Padam hantaran (Kunci Admin sahaja) ---------------- */
+function padam(body) {
+  const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!key || body.key !== key) return out({ ok: false, error: 'Kunci tidak sah' });
+  const kampus = String(body.kampus || ''), tahun = Number(body.tahun);
+  const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SHEET_DATA);
+  const last = sh.getLastRow();
+  if (last < 2) return out({ ok: false, error: 'Tiada data' });
+  const keys = sh.getRange(2, 1, last - 1, 3).getDisplayValues();
+  const idx = keys.findIndex(r => r[1] === kampus && Number(r[2]) === tahun);
+  if (idx < 0) return out({ ok: false, error: 'Hantaran tidak dijumpai' });
+  const ref = keys[idx][0];
+  sh.deleteRow(idx + 2);
+  const now = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm');
+  ss.getSheetByName(SHEET_LOG).appendRow([now, ref, kampus, tahun, 'DIPADAM oleh urus setia', safe(body.oleh || '')]);
+  return out({ ok: true, ref: ref, time: now });
+}
+
 /* ---------------- Bekalkan data kepada dashboard ---------------- */
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'ping') return out({ ok: true });
+  if (p.action === 'years') return out({ ok: true, years: tahunAda() });
   if (p.action !== 'list') return out({ ok: false, error: 'Tindakan tidak sah' });
   const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!key || p.key !== key) return out({ ok: false, error: 'Kunci tidak sah' });
@@ -130,6 +167,13 @@ function doGet(e) {
     return { ref: r[0], kampus: r[1], tahun: r[2], penyedia: r[3], jawatan: r[4], emel: r[5], telefon: r[6], time: r[7], count: r[8], data: data };
   });
   return out({ ok: true, rows: rows });
+}
+
+function tahunAda() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return [...new Set(sh.getRange(2, 3, last - 1, 1).getDisplayValues().map(r => r[0]).filter(String))].sort();
 }
 
 function out(o) {
