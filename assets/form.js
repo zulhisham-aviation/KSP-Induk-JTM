@@ -6,6 +6,8 @@
   const connected = C.APPS_SCRIPT_URL && /^https:\/\/script\.google\.com\//.test(C.APPS_SCRIPT_URL);
 
   document.getElementById("yr").textContent = KSP.TAHUN;
+  document.getElementById("yrK").textContent = KSP.TAHUN;
+  document.getElementById("yrD").textContent = KSP.TAHUN_DATA;
   document.getElementById("demo").hidden = connected;
   document.getElementById("contact").innerHTML =
     `<div class="side-title">Pertanyaan</div><div>${R.esc(C.HUBUNGI_NAMA || "")}</div>` +

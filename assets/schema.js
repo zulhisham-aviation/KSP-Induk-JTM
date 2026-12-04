@@ -6,7 +6,8 @@
    ========================================================= */
 (function () {
   const Y = (window.KSP_CONFIG && window.KSP_CONFIG.TAHUN) || 2026;
-  const P = Y - 1;
+  const D = Y - 1;   // KSP tahun Y menilai data tahun Y-1
+  const D1 = Y - 2;  // sesi/kohort setahun sebelum itu
 
   const KLUSTER = ["ICT", "Sivil", "Kimpalan", "Elektronik", "Pembuatan", "Percetakan",
     "Pengangkutan", "Automasi & Instrumen", "Pengeluaran Produk", "Pengajian Umum",
@@ -74,7 +75,7 @@
       id: "b31", title: "3.1 Kepuasan Pelanggan & Maklum Balas", short: "3.1 Pelanggan",
       blocks: [
         {
-          type: "grid", id: "aduan_ringkas", title: `3.1.1 (i) Ringkasan aduan ${Y} mengikut kategori & tempoh selesai`,
+          type: "grid", id: "aduan_ringkas", title: `3.1.1 (i) Ringkasan aduan ${D} mengikut kategori & tempoh selesai`,
           note: "Data melalui SISPAA, SPePL, e-mel, borang aduan dan saluran lain.",
           rowHead: "Kategori Aduan",
           rows: ["Biasa ≤ 7 Hari", "Biasa ≤ 15 Hari", "Kompleks > 15 Hari"],
@@ -111,7 +112,7 @@
           sum: ["s_sispaa", "s_lain", "t_sispaa", "t_lain"]
         },
         {
-          type: "fields", id: "mb", title: `3.1.2 Maklum balas pelanggan ${Y}`,
+          type: "fields", id: "mb", title: `3.1.2 Maklum balas pelanggan ${D}`,
           fields: [N("bil", "Bilangan maklum balas yang diterima"), T("pic", "PIC")]
         },
         {
@@ -168,8 +169,8 @@
           type: "ratio", id: "kpi1", target: 92, pic: "BPPL", total: true, kpi: true, label: "Pengambilan",
           title: "1. Pengambilan pelajar sepenuh masa mencapai 92% daripada sasaran",
           parts: [
-            { k: "s1", label: `Sesi 1/${Y}`, x: "Bil. Sasaran Pengambilan (X1)", y: "Bil. Pengambilan Pelajar (Y1)" },
-            { k: "s2", label: `Sesi 2/${Y}`, x: "Bil. Sasaran Pengambilan (X2)", y: "Bil. Pengambilan Pelajar (Y2)" }
+            { k: "s1", label: `Sesi 1/${D}`, x: "Bil. Sasaran Pengambilan (X1)", y: "Bil. Pengambilan Pelajar (Y1)" },
+            { k: "s2", label: `Sesi 2/${D}`, x: "Bil. Sasaran Pengambilan (X2)", y: "Bil. Pengambilan Pelajar (Y2)" }
           ],
           extras: [TA("tindakan", "Program yang tidak capai 92% & tindakan yang diambil")]
         },
@@ -177,23 +178,23 @@
           type: "ratio", id: "kpi2", target: 93, pic: "BPPL", total: true, kpi: true, label: "Enrolmen",
           title: "2. Enrolmen pelajar mencapai 93% berbanding kapasiti latihan",
           parts: [
-            { k: "s1", label: `Sesi 1/${Y}`, x: "Kapasiti Latihan (X1)", y: "Enrolmen Pelajar (Y1)" },
-            { k: "s2", label: `Sesi 2/${Y}`, x: "Kapasiti Latihan (X2)", y: "Enrolmen Pelajar (Y2)" }
+            { k: "s1", label: `Sesi 1/${D}`, x: "Kapasiti Latihan (X1)", y: "Enrolmen Pelajar (Y1)" },
+            { k: "s2", label: `Sesi 2/${D}`, x: "Kapasiti Latihan (X2)", y: "Enrolmen Pelajar (Y2)" }
           ],
           extras: [TINDAKAN]
         },
         {
           type: "ratio", id: "kpi3", target: 100, pic: "CESS", kpi: true, label: "Peserta KJP",
           title: "3. Jumlah peserta Kursus Jangka Pendek (KJP) mengikut sasaran kampus setahun",
-          parts: [{ k: "a", label: `Januari – Disember ${Y}`, x: "Sasaran peserta KJP (bilangan)", y: "Jumlah peserta KJP (bilangan)" }],
+          parts: [{ k: "a", label: `Januari – Disember ${D}`, x: "Sasaran peserta KJP (bilangan)", y: "Jumlah peserta KJP (bilangan)" }],
           extras: [TINDAKAN]
         },
         {
           type: "ratio", id: "kpi4", target: 85, pic: "BKKL", total: true, kpi: true, label: "Kelulusan Sijil",
           title: "4. Kelulusan pelajar layak dianugerahkan Sijil/Diploma sekurang-kurangnya 85% (JTM & JPK)",
           parts: [
-            { k: "s1", label: `Sesi keluaran 2/${P}`, x: "Bil. Pelajar (X1)", y: "Bil. lulus & layak dianugerahkan (Y1)" },
-            { k: "s2", label: `Sesi keluaran 1/${Y}`, x: "Bil. Pelajar (X2)", y: "Bil. lulus & layak dianugerahkan (Y2)" }
+            { k: "s1", label: `Sesi keluaran 2/${D1}`, x: "Bil. Pelajar (X1)", y: "Bil. lulus & layak dianugerahkan (Y1)" },
+            { k: "s2", label: `Sesi keluaran 1/${D}`, x: "Bil. Pelajar (X2)", y: "Bil. lulus & layak dianugerahkan (Y2)" }
           ],
           extras: [TINDAKAN]
         },
@@ -201,8 +202,8 @@
           type: "ratio", id: "kpi5", target: 55, pic: "BKKL", total: true, kpi: true, label: "Persijilan Prof.",
           title: "5. Kelulusan pelajar peperiksaan persijilan profesional mencapai 55%",
           parts: [
-            { k: "s1", label: `Sesi 1/${Y}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X1)", y: "Bil. pelajar lulus (Y1)" },
-            { k: "s2", label: `Sesi 2/${Y}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X2)", y: "Bil. pelajar lulus (Y2)" }
+            { k: "s1", label: `Sesi 1/${D}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X1)", y: "Bil. pelajar lulus (Y1)" },
+            { k: "s2", label: `Sesi 2/${D}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X2)", y: "Bil. pelajar lulus (Y2)" }
           ],
           extras: [TINDAKAN]
         },
@@ -226,8 +227,8 @@
           type: "ratio", id: "k1", direct: true, label: "Kajian SPePL", target: 100, pic: "BPPL", total: true,
           title: "1. Kajian Sistem Pengurusan e-Penilaian Latihan (SPePL)",
           parts: [
-            { k: "s1", label: `Sesi 1/${Y}`, x: "Jumlah pelajar", y: "Bil. pelajar membuat penilaian" },
-            { k: "s2", label: `Sesi 2/${Y}`, x: "Jumlah pelajar", y: "Bil. pelajar membuat penilaian" }
+            { k: "s1", label: `Sesi 1/${D}`, x: "Jumlah pelajar", y: "Bil. pelajar membuat penilaian" },
+            { k: "s2", label: `Sesi 2/${D}`, x: "Jumlah pelajar", y: "Bil. pelajar membuat penilaian" }
           ],
           extras: [TA("kesimpulan", "Kesimpulan kajian")]
         },
@@ -235,8 +236,8 @@
           type: "ratio", id: "k2", direct: true, label: "Kajian SKPG", target: 100, pic: "CESS", total: true,
           title: "2. Kajian Pengesanan Graduan (SKPG-TVET)",
           parts: [
-            { k: "s1", label: `Sesi 1/${P}`, x: "Jumlah graduan", y: "Bil. graduan menjawab" },
-            { k: "s2", label: `Sesi 2/${P}`, x: "Jumlah graduan", y: "Bil. graduan menjawab" }
+            { k: "s1", label: `Sesi 1/${D1}`, x: "Jumlah graduan", y: "Bil. graduan menjawab" },
+            { k: "s2", label: `Sesi 2/${D1}`, x: "Jumlah graduan", y: "Bil. graduan menjawab" }
           ],
           extras: [TA("kesimpulan", "Kesimpulan kajian")]
         },
@@ -272,7 +273,7 @@
       id: "b34", title: "3.4 – 3.6 Ketidakakuran, Pemantauan & Audit", short: "3.4–3.6 Audit",
       blocks: [
         {
-          type: "dyn", id: "audit_dalam", title: `(i) Laporan Keputusan Audit Dalam ${Y}`,
+          type: "dyn", id: "audit_dalam", title: `(i) Laporan Keputusan Audit Dalam ${D}`,
           note: "Contoh: Klausa 9.2 Audit Dalaman — juruaudit perlu menghadiri kursus audit dalaman ISO 9001:2015.",
           cols: [T("klausa", "Klausa ISO"), { id: "butiran", label: "Butiran Penemuan", kind: "textarea" },
             N("ofi", "OFI"), N("ncr", "NCR"),
@@ -281,7 +282,7 @@
           sum: ["ofi", "ncr", "jumlah"], minRows: 3
         },
         {
-          type: "dyn", id: "audit_luar", title: `(ii) Laporan Keputusan Audit Luar ${Y} (jika ada)`,
+          type: "dyn", id: "audit_luar", title: `(ii) Laporan Keputusan Audit Luar ${D} (jika ada)`,
           note: "Contoh: Klausa 8.5.1b — RPP tidak disediakan mengikut GP.",
           cols: [T("klausa", "Klausa ISO"), { id: "butiran", label: "Butiran Penemuan", kind: "textarea" },
             N("ofi", "OFI"), N("ncr", "NCR"),
@@ -301,7 +302,7 @@
       id: "b37", title: "3.7 Prestasi Pembekal Luaran", short: "3.7 Pembekal",
       blocks: [
         {
-          type: "grid", id: "pembekal", title: `Markah pencapaian pembekal (${Y}) — Skala 1–5`,
+          type: "grid", id: "pembekal", title: `Markah pencapaian pembekal (${D}) — Skala 1–5`,
           rowHead: "Jenis Perolehan",
           rows: ["Membekal Aset", "Membekal Bahan Guna Habis (BGH) / Peralatan Pejabat",
             "Perkhidmatan Penyelenggaraan Peralatan / Kemudahan", "Perkhidmatan yang lain"],
@@ -309,7 +310,7 @@
           sum: ["bil", "ok", "tak"]
         },
         {
-          type: "grid", id: "pembekal2", title: `Markah pencapaian pembekal perkhidmatan (${Y}) — Skala %`,
+          type: "grid", id: "pembekal2", title: `Markah pencapaian pembekal perkhidmatan (${D}) — Skala %`,
           rowHead: "Perkhidmatan",
           rows: ["Makanan Bermasak", "Kawalan Keselamatan", "Perkhidmatan Pembersihan"],
           cols: [N("bil", "Bil. Pembekal"), T("ok", "Memuaskan (70%–100%)"), T("tak", "Tidak Memuaskan (0%–69%)")],
@@ -339,7 +340,7 @@
           sum: ["dalam", "bukan", "jumlah"]
         },
         {
-          type: "fields", id: "kursus", title: `4.1 (iii) Statistik kehadiran kursus setahun (${Y})`,
+          type: "fields", id: "kursus", title: `4.1 (iii) Statistik kehadiran kursus setahun (${D})`,
           fields: [N("a", "Bil. pegawai hadir ≥ 40 jam"), N("b", "Bil. pegawai hadir < 40 jam"), N("c", "Bil. pegawai tidak pernah hadir kursus"),
             { id: "pa", label: "% ≥ 40 jam", kind: "calc", unit: "%", calc: g => pct(g("a"), (g("a") || 0) + (g("b") || 0) + (g("c") || 0)) },
             { id: "pb", label: "% < 40 jam", kind: "calc", unit: "%", calc: g => pct(g("b"), (g("a") || 0) + (g("b") || 0) + (g("c") || 0)) },
@@ -484,5 +485,5 @@
       .map(b => ({ id: b.id, block: b, label: b.label || b.title.replace(/^\d+\.\s*/, "").slice(0, 42), target: b.target, kpi: !!b.kpi }));
   }
 
-  window.KSP = { SECTIONS, allBlocks, getBlock, computeAll, achievement, indicators, num, TAHUN: Y };
+  window.KSP = { SECTIONS, allBlocks, getBlock, computeAll, achievement, indicators, num, TAHUN: Y, TAHUN_DATA: D };
 })();

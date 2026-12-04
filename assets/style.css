@@ -39,6 +39,7 @@ code { background: #0001; padding: 1px 5px; border-radius: 4px; }
 .content { min-width: 0; }
 .intro { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; }
 .intro p { margin: 4px 0; }
+.intro .data-year { background: #eef3fa; border-left: 4px solid var(--navy2); padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; }
 .sec { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 22px 18px; margin-bottom: 18px; }
 .sec > h2 { font-size: 18px; color: var(--navy); border-bottom: 2px solid var(--navy); padding: 12px 0 8px; margin: 0 0 4px; }
 .block { padding: 12px 0; border-bottom: 1px dashed var(--line); }

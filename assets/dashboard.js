@@ -77,7 +77,7 @@
     const kpis = KSP.indicators().filter(i => i.kpi);
     let ok = 0, n = 0; rows.forEach(r => kpis.forEach(i => { const v = ach(i, r); if (v !== null) { n++; if (v >= i.target) ok++; } }));
     const pend = all.filter(x => !x.row).length;
-    $("heroSub").textContent = rows.length === 0 && tahun !== KSP.TAHUN ? `Tiada data bagi tahun ${tahun}.` : `${done} daripada ${all.length} lokasi telah menghantar laporan` + (pend ? ` · ${pend} belum hantar` : " · semua sudah hantar 🎉");
+    $("heroSub").textContent = `Menilai data tahun ${tahun - 1} · ` + (rows.length === 0 && tahun !== KSP.TAHUN ? `Tiada data bagi KSP ${tahun}.` : `${done} daripada ${all.length} lokasi telah menghantar laporan` + (pend ? ` · ${pend} belum hantar` : " · semua sudah hantar 🎉"));
     const last = rows.slice().sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
     $("heroStats").innerHTML = [
       [done, "Sudah hantar"], [pend, "Belum hantar"],
@@ -226,7 +226,7 @@
     const b = e.target.closest("[data-view]"); if (!b) return;
     const r = rows.find(x => x.kampus === b.dataset.view); if (!r) return;
     $("reportBody").innerHTML =
-      `<div class="rep-head"><h1>LAPORAN KAJIAN SEMULA PENGURUSAN (KSP) TAHUN ${tahun}</h1><div>NAMA KAMPUS: <b>${R.esc(r.kampus)}</b></div>
+      `<div class="rep-head"><h1>LAPORAN KAJIAN SEMULA PENGURUSAN (KSP) TAHUN ${tahun}</h1><div class="small muted">Menilai data tahun ${tahun - 1}</div><div>NAMA KAMPUS: <b>${R.esc(r.kampus)}</b></div>
        <div class="small muted">No. rujukan ${R.esc(r.ref || "")} · Dihantar ${R.esc(r.time || "")}</div></div>` +
       KSP.SECTIONS.map(s => R.section(s, r.data, "view")).join("");
     R.refreshCalcs($("reportBody"), r.data);
