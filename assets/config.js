@@ -9,6 +9,7 @@ window.KSP_CONFIG = {
   //    Borang juga membenarkan tahun lepas untuk hantaran lewat.
   TAHUN: Math.max(2026, new Date().getFullYear()),
   TAHUN_MULA: 2026,
+  TAHUN_AKHIR: 2030,   // senarai Tahun Laporan KSP dalam borang (tambah bila perlu)
 
   // 3) Maklumat hubungan (dipaparkan pada borang)
   HUBUNGI_NAMA: "Urus Setia KSP, Ibu Pejabat JTM",

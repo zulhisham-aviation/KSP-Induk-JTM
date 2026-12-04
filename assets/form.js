@@ -10,7 +10,7 @@
   function setYear(y) {
     year = Number(y);
     window.KSP = BASE.forYear(year);   // label borang ikut tahun KSP dipilih
-    document.getElementById("yr").textContent = year;
+    const yr = document.getElementById("yr"); if (yr) yr.textContent = year;
     document.getElementById("yrK").textContent = year;
     document.getElementById("yrD").textContent = year - 1;
   }

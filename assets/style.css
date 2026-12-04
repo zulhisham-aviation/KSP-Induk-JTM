@@ -13,7 +13,12 @@ code { background: #0001; padding: 1px 5px; border-radius: 4px; }
 
 /* header */
 .top { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px #0002; }
-.top-in { max-width: 1320px; margin: auto; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.top-in { max-width: 1320px; margin: auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+.top-title { flex: 1; min-width: 0; }
+.logos { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 4px 10px; }
+.logos:empty { display: none; }
+.logos img { height: 44px; width: auto; display: block; }
+@media (max-width: 700px) { .logos img { height: 32px; } }
 .eyebrow { font-size: 12px; opacity: .75; letter-spacing: .02em; }
 .top h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .top-links { display: flex; gap: 4px; }
