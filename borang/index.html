@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Borang Laporan KSP — JTM</title>
+  <link rel="stylesheet" href="../assets/style.css?v=8">
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <div>
+        <div class="eyebrow">Jabatan Tenaga Manusia · Sistem Pengurusan Kualiti</div>
+        <h1>Laporan Kajian Semula Pengurusan (KSP) <span id="yr"></span></h1>
+      </div>
+      <nav class="top-links"><a href="../borang/" class="on">Borang</a><a href="../dashboard/">Dashboard</a></nav>
+    </div>
+  </header>
+
+  <div id="demo" class="banner warn" hidden>
+    Mod demo: borang belum disambung ke Google Sheet. Tampal URL Web App dalam <code>assets/config.js</code>.
+  </div>
+
+  <main class="layout">
+    <aside class="side">
+      <div class="side-in">
+        <div class="side-title">Bahagian</div>
+        <ol id="nav"></ol>
+        <div class="side-actions">
+          <button type="button" class="btn ghost" id="btnDraft">Simpan draf</button>
+          <button type="button" class="btn ghost" id="btnExport">Muat turun salinan</button>
+          <label class="btn ghost file">Buka salinan<input type="file" id="fileImport" accept=".json" hidden></label>
+          <button type="button" class="btn ghost danger" id="btnClear">Kosongkan borang</button>
+        </div>
+        <div class="contact" id="contact"></div>
+      </div>
+    </aside>
+
+    <form id="form" class="content" novalidate>
+      <div class="intro">
+        <p class="data-year">📅 Laporan KSP <b id="yrK"></b> menilai <b>data tahun <span id="yrD"></span></b> (Januari – Disember).</p>
+        <p>Sila lengkapkan laporan KSP kampus anda. Draf disimpan secara automatik dalam pelayar ini — anda boleh tutup dan sambung semula kemudian.
+          Medan bertanda <b class="req">*</b> wajib diisi. Peratus dikira secara automatik.</p>
+        <p class="muted small">Jika kampus anda menghantar semula, hantaran terkini akan menggantikan hantaran sebelumnya bagi tahun yang sama.</p>
+      </div>
+      <div id="sections"></div>
+      <div class="submit-bar">
+        <span id="saveState" class="muted small"></span>
+        <button type="submit" class="btn primary" id="btnSubmit">Hantar Laporan</button>
+      </div>
+    </form>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box">
+      <h3 id="mTitle"></h3>
+      <div id="mBody"></div>
+      <div class="modal-actions" id="mActions"></div>
+    </div>
+  </div>
+
+  <script src="../assets/config.js?v=8"></script>
+  <script src="../assets/schema.js?v=8"></script>
+  <script src="../assets/render.js?v=8"></script>
+  <script src="../assets/form.js?v=8"></script>
+</body>
+</html>
