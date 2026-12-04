@@ -5,7 +5,12 @@
    peta rata { "blok.medan": nilai }.
    ========================================================= */
 (function () {
-  const Y = (window.KSP_CONFIG && window.KSP_CONFIG.TAHUN) || 2026;
+  const CFG_Y = (window.KSP_CONFIG && window.KSP_CONFIG.TAHUN) || 2026;
+  const cache = {};
+
+  // Bina skema bagi tahun KSP tertentu (label tahun berbeza; struktur & ID medan sama)
+  function build(Y) {
+  if (cache[Y]) return cache[Y];
   const D = Y - 1;   // KSP tahun Y menilai data tahun Y-1
   const D1 = Y - 2;  // sesi/kohort setahun sebelum itu
 
@@ -485,5 +490,8 @@
       .map(b => ({ id: b.id, block: b, label: b.label || b.title.replace(/^\d+\.\s*/, "").slice(0, 42), target: b.target, kpi: !!b.kpi }));
   }
 
-  window.KSP = { SECTIONS, allBlocks, getBlock, computeAll, achievement, indicators, num, TAHUN: Y, TAHUN_DATA: D };
+  return (cache[Y] = { SECTIONS, allBlocks, getBlock, computeAll, achievement, indicators, num, TAHUN: Y, TAHUN_DATA: D });
+  }
+
+  window.KSP = Object.assign({}, build(CFG_Y), { forYear: y => Object.assign({}, build(Number(y) || CFG_Y), { forYear: window.KSP.forYear }) });
 })();

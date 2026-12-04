@@ -225,11 +225,14 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-view]"); if (!b) return;
     const r = rows.find(x => x.kampus === b.dataset.view); if (!r) return;
+    const base = window.KSP; window.KSP = base.forYear(tahun);   // label ikut tahun laporan yang dipilih
+    try {
     $("reportBody").innerHTML =
       `<div class="rep-head"><h1>LAPORAN KAJIAN SEMULA PENGURUSAN (KSP) TAHUN ${tahun}</h1><div class="small muted">Menilai data tahun ${tahun - 1}</div><div>NAMA KAMPUS: <b>${R.esc(r.kampus)}</b></div>
        <div class="small muted">No. rujukan ${R.esc(r.ref || "")} · Dihantar ${R.esc(r.time || "")}</div></div>` +
       KSP.SECTIONS.map(s => R.section(s, r.data, "view")).join("");
     R.refreshCalcs($("reportBody"), r.data);
+    } finally { window.KSP = base; }
     $("report").hidden = false; $("app").hidden = true; window.scrollTo(0, 0);
   });
   $("btnBack").onclick = () => { $("report").hidden = true; $("app").hidden = false; };
