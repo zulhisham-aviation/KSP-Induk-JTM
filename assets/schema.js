@@ -52,7 +52,7 @@
           type: "fields", id: "asas", title: "Maklumat Kampus & Pegawai Penyedia",
           fields: [
             { id: "kampus", label: "Nama Kampus", kind: "campus", required: true },
-            { id: "tahun", label: "Tahun Laporan", kind: "number", required: true, readonly: true, value: Y },
+            { id: "tahun", label: "Tahun Laporan KSP", kind: "year", required: true, value: Y },
             T("penyedia", "Nama Pegawai Penyedia", { required: true }),
             T("jawatan", "Jawatan / Gred"),
             { id: "emel", label: "E-mel Rasmi", kind: "email", required: true },

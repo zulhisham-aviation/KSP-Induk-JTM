@@ -1,13 +1,20 @@
 (function () {
   const C = window.KSP_CONFIG, R = window.KSPRender;
-  const KEY = `ksp-draf-${KSP.TAHUN}`;
+  const BASE = window.KSP;
+  let year = BASE.TAHUN;
+  const keyOf = y => `ksp-draf-${y}`;
   const form = document.getElementById("form");
   const secWrap = document.getElementById("sections");
   const connected = C.APPS_SCRIPT_URL && /^https:\/\/script\.google\.com\//.test(C.APPS_SCRIPT_URL);
 
-  document.getElementById("yr").textContent = KSP.TAHUN;
-  document.getElementById("yrK").textContent = KSP.TAHUN;
-  document.getElementById("yrD").textContent = KSP.TAHUN_DATA;
+  function setYear(y) {
+    year = Number(y);
+    window.KSP = BASE.forYear(year);   // label borang ikut tahun KSP dipilih
+    document.getElementById("yr").textContent = year;
+    document.getElementById("yrK").textContent = year;
+    document.getElementById("yrD").textContent = year - 1;
+  }
+  setYear(year);
   document.getElementById("demo").hidden = connected;
   document.getElementById("contact").innerHTML =
     `<div class="side-title">Pertanyaan</div><div>${R.esc(C.HUBUNGI_NAMA || "")}</div>` +
@@ -15,8 +22,8 @@
     (C.HUBUNGI_TELEFON ? `<div><a href="tel:${R.esc(C.HUBUNGI_TELEFON.replace(/\s/g, ""))}">${R.esc(C.HUBUNGI_TELEFON)}</a></div>` : "");
 
   /* ---------- simpan & muat data ---------- */
-  function store() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
-  function persist(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+  function store(y) { try { return JSON.parse(localStorage.getItem(keyOf(y || year)) || "{}"); } catch (e) { return {}; } }
+  function persist(d) { try { localStorage.setItem(keyOf(year), JSON.stringify(d)); return true; } catch (e) { return false; } }
 
   function collect() {
     const d = {};
@@ -58,7 +65,21 @@
   }
 
   form.addEventListener("input", update);
-  form.addEventListener("change", update);
+  form.addEventListener("change", e => {
+    if (e.target.name === "asas.tahun" && Number(e.target.value) !== year) {
+      const cur = collect(); delete cur["asas.tahun"];
+      persist(Object.assign(cur, { "asas.tahun": String(year) }));      // simpan draf tahun lama
+      setYear(e.target.value);
+      const next = store(year);
+      // bawa maklumat asas (kampus, pegawai) ke tahun baharu jika draf tahun itu kosong
+      ["asas.kampus", "asas.penyedia", "asas.jawatan", "asas.emel", "asas.telefon"].forEach(k => { if (!next[k] && cur[k]) next[k] = cur[k]; });
+      next["asas.tahun"] = String(year);
+      render(next);
+      document.querySelectorAll(".sec").forEach(s => io.observe(s));
+      return;
+    }
+    update();
+  });
 
   // tambah / padam baris jadual dinamik
   form.addEventListener("click", e => {
@@ -88,7 +109,7 @@
     if (en.isIntersecting) document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.sec === en.target.id.slice(4)));
   }), { rootMargin: "-30% 0px -60% 0px" });
 
-  render(store());
+  render(Object.assign(store(), { "asas.tahun": String(year) }));
   document.querySelectorAll(".sec").forEach(s => io.observe(s));
 
   /* ---------- modal ---------- */
@@ -111,20 +132,23 @@
   /* ---------- butang sisi ---------- */
   document.getElementById("btnDraft").onclick = () => { persist(collect()); modal("Draf disimpan", "<p>Draf disimpan dalam pelayar ini. Untuk sambung di komputer lain, gunakan <b>Muat turun salinan</b>.</p>"); };
   document.getElementById("btnClear").onclick = () => modal("Kosongkan borang?", "<p>Semua isian dalam pelayar ini akan dipadam. Hantaran yang sudah dihantar tidak terjejas.</p>",
-    [{ label: "Batal" }, { label: "Ya, kosongkan", primary: true, fn: () => { localStorage.removeItem(KEY); render({}); } }]);
+    [{ label: "Batal" }, { label: "Ya, kosongkan", primary: true, fn: () => { localStorage.removeItem(keyOf(year)); render({ "asas.tahun": String(year) }); } }]);
   document.getElementById("btnExport").onclick = () => {
     const d = collect();
-    const blob = new Blob([JSON.stringify({ ksp: KSP.TAHUN, data: d }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ ksp: year, data: d }, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `KSP_${KSP.TAHUN}_${(d["asas.kampus"] || "draf").replace(/[^\w]+/g, "_")}.json`;
+    a.download = `KSP_${year}_${(d["asas.kampus"] || "draf").replace(/[^\w]+/g, "_")}.json`;
     a.click();
   };
   document.getElementById("fileImport").onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     f.text().then(t => {
       const j = JSON.parse(t);
-      render(j.data || {}); persist(collect());
+      const dd = j.data || {};
+      if (dd["asas.tahun"] && document.querySelector(`[name="asas.tahun"] option[value="${dd["asas.tahun"]}"]`)) setYear(dd["asas.tahun"]);
+      dd["asas.tahun"] = String(year);
+      render(dd); persist(collect());
       modal("Salinan dibuka", "<p>Isian daripada fail telah dimuatkan.</p>");
     }).catch(() => modal("Ralat", "<p>Fail tidak sah.</p>"));
     e.target.value = "";
@@ -152,7 +176,7 @@
         : "<p>Terdapat nilai yang tidak sah (contoh: peratus melebihi 100 atau e-mel tidak betul).</p>");
     }
     if (!connected) return modal("Mod demo", "<p>URL Web App belum ditetapkan dalam <code>assets/config.js</code>. Data tidak dihantar.</p>");
-    modal("Hantar laporan?", `<p>Anda akan menghantar Laporan KSP ${KSP.TAHUN} bagi <b>${R.esc(d["asas.kampus"])}</b>.</p><p class="small muted">Jika kampus ini sudah menghantar, hantaran baharu akan menggantikan yang lama.</p>`,
+    modal("Hantar laporan?", `<p>Anda akan menghantar Laporan KSP ${year} (data tahun ${year - 1}) bagi <b>${R.esc(d["asas.kampus"])}</b>.</p><p class="small muted">Jika kampus ini sudah menghantar, hantaran baharu akan menggantikan yang lama.</p>`,
       [{ label: "Batal" }, { label: "Hantar", primary: true, fn: () => send(d) }]);
   });
 

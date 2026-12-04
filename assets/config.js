@@ -5,8 +5,10 @@ window.KSP_CONFIG = {
   // 1) Tampal URL Web App Google Apps Script di sini (berakhir dengan /exec)
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzpDMy-GgpB-H_VfP91a3mB2aIWaMxD7Ghm3S--cGDY_FwUsyfxeZWST_VDDZg_-5Bp/exec",
 
-  // 2) Tahun laporan
-  TAHUN: 2026,
+  // 2) Tahun laporan KSP — automatik ikut tahun semasa (KSP tahun N menilai data tahun N-1).
+  //    Borang juga membenarkan tahun lepas untuk hantaran lewat.
+  TAHUN: Math.max(2026, new Date().getFullYear()),
+  TAHUN_MULA: 2026,
 
   // 3) Maklumat hubungan (dipaparkan pada borang)
   HUBUNGI_NAMA: "Urus Setia KSP, Ibu Pejabat JTM",

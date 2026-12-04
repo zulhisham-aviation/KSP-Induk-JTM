@@ -32,6 +32,11 @@
       return `<textarea name="${path}" rows="${f.rows || 2}" ${req}>${esc(val)}</textarea>`;
     if (f.kind === "select")
       return `<select name="${path}">${f.options.map(o => `<option ${o === val ? "selected" : ""} value="${esc(o)}">${esc(o || "— pilih —")}</option>`).join("")}</select>`;
+    if (f.kind === "year") {
+      const C = window.KSP_CONFIG, now = C.TAHUN, start = C.TAHUN_MULA || 2026;
+      const ys = [now, now - 1].filter(y => y >= start);
+      return `<select name="${path}" ${req}>${ys.map(y => `<option value="${y}" ${String(y) === String(val) ? "selected" : ""}>KSP ${y} (data tahun ${y - 1})${y < now ? " — hantaran lewat" : ""}</option>`).join("")}</select>`;
+    }
     if (f.kind === "campus") {
       const list = (window.KSP_CONFIG.KAMPUS || []);
       return `<select name="${path}" ${req}><option value="">— pilih kampus —</option>${list.map(o => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
