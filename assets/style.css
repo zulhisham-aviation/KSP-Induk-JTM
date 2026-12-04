@@ -18,7 +18,7 @@ code { background: #0001; padding: 1px 5px; border-radius: 4px; }
 .logos { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 4px 10px; }
 .logos:empty { display: none; }
 .logos img { height: 44px; width: auto; display: block; }
-@media (max-width: 700px) { .logos img { height: 32px; } }
+@media (max-width: 700px) { .logos img { height: 32px; } .top-in { flex-wrap: wrap; gap: 8px 12px; } .top .eyebrow { display: none; } .top-title { flex: 1 1 160px; } .top h1 { font-size: 15px; } .top-links { width: 100%; justify-content: flex-end; } }
 .eyebrow { font-size: 12px; opacity: .75; letter-spacing: .02em; }
 .top h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .top-links { display: flex; gap: 4px; }
