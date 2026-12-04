@@ -11,7 +11,7 @@
  *  3. Salin URL Web App (berakhir /exec) ke assets/config.js
  */
 
-const SHEET_DATA = 'Hantaran';
+const SHEET_DATA = 'Hantaran';   // helaian data ikut tahun: 'Hantaran 2026', 'Hantaran 2027', ...
 const SHEET_LOG = 'Log';
 const SHEET_SET = 'Tetapan';
 const TZ = 'Asia/Kuala_Lumpur';
@@ -35,9 +35,7 @@ const HEADERS = BASE.concat(SUMMARY.map(s => s[1])).concat(Array.from({ length: 
 /* ---------------- Sediakan helaian & kunci admin ---------------- */
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  let sh = ss.getSheetByName(SHEET_DATA) || ss.insertSheet(SHEET_DATA);
-  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold').setBackground('#12305a').setFontColor('#ffffff');
-  sh.setFrozenRows(1); sh.setFrozenColumns(2);
+  dataSheet(Math.max(2026, new Date().getFullYear()), true);
   let lg = ss.getSheetByName(SHEET_LOG) || ss.insertSheet(SHEET_LOG);
   lg.getRange(1, 1, 1, 6).setValues([['Masa', 'No Rujukan', 'Kampus', 'Tahun', 'Penyedia', 'Emel']]).setFontWeight('bold');
   const props = PropertiesService.getScriptProperties();
@@ -77,8 +75,7 @@ function doPost(e) {
     const parts = [];
     for (let i = 0; i < JSON_COLS; i++) parts.push(json.substr(i * CHUNK, CHUNK));
 
-    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
-    if (!sh) return out({ ok: false, error: 'Helaian belum disediakan. Jalankan setup().' });
+    const sh = dataSheet(tahun, true);
     const last = sh.getLastRow();
     const keys = last > 1 ? sh.getRange(2, 2, last - 1, 2).getValues() : [];
     let idx = keys.findIndex(r => String(r[0]) === kampus && Number(r[1]) === tahun);
@@ -135,7 +132,8 @@ function padam(body) {
   const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!key || body.key !== key) return out({ ok: false, error: 'Kunci tidak sah' });
   const kampus = String(body.kampus || ''), tahun = Number(body.tahun);
-  const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SHEET_DATA);
+  const ss = SpreadsheetApp.getActive(), sh = dataSheet(tahun, false);
+  if (!sh) return out({ ok: false, error: 'Tiada data bagi tahun ' + tahun });
   const last = sh.getLastRow();
   if (last < 2) return out({ ok: false, error: 'Tiada data' });
   const keys = sh.getRange(2, 1, last - 1, 3).getDisplayValues();
@@ -156,7 +154,8 @@ function doGet(e) {
   if (p.action !== 'list') return out({ ok: false, error: 'Tindakan tidak sah' });
   const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   if (!key || p.key !== key) return out({ ok: false, error: 'Kunci tidak sah' });
-  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
+  const sh = dataSheet(p.tahun || new Date().getFullYear(), false);
+  if (!sh) return out({ ok: true, rows: [] });
   const last = sh.getLastRow();
   if (last < 2) return out({ ok: true, rows: [] });
   const vals = sh.getRange(2, 1, last - 1, HEADERS.length).getDisplayValues();
@@ -170,10 +169,22 @@ function doGet(e) {
 }
 
 function tahunAda() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_DATA);
-  const last = sh.getLastRow();
-  if (last < 2) return [];
-  return [...new Set(sh.getRange(2, 3, last - 1, 1).getDisplayValues().map(r => r[0]).filter(String))].sort();
+  return SpreadsheetApp.getActive().getSheets().map(s => (s.getName().match(/^Hantaran (\d{4})$/) || [])[1]).filter(Boolean).sort();
+}
+
+/* ---------------- Helaian data bagi setiap tahun KSP ---------------- */
+function dataSheet(tahun, create) {
+  const ss = SpreadsheetApp.getActive();
+  const name = SHEET_DATA + ' ' + tahun;
+  let sh = ss.getSheetByName(name);
+  if (sh) return sh;
+  const legacy = ss.getSheetByName(SHEET_DATA);           // helaian lama 'Hantaran' (data KSP 2026)
+  if (legacy && String(tahun) === '2026') { legacy.setName(name); return legacy; }
+  if (!create) return null;
+  sh = ss.insertSheet(name);
+  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold').setBackground('#12305a').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setFrozenColumns(2);
+  return sh;
 }
 
 function out(o) {
