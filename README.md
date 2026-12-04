@@ -71,6 +71,7 @@ Semak juga senarai `KAMPUS` dan `HUBUNGI_TELEFON` dalam fail yang sama.
 - **Ubah kod Apps Script**: selepas edit, **Deploy → Manage deployments → Edit (pensel) → Version: New version → Deploy** (URL kekal sama).
 - **Tukar Kunci Admin**: jalankan fungsi `tukarKunciAdmin` dalam Apps Script.
 - **Padam hantaran**: dalam dashboard, tekan **🗑 Padam** pada baris kampus (perlu Kunci Admin). Kampus sendiri tidak boleh padam — mereka hanya boleh hantar semula untuk membetulkan. Setiap pemadaman direkodkan dalam helaian *Log*.
+- **Tahun laporan**: KSP tahun N menilai data tahun N−1 (KSP 2026 = data 2025). Label sesi dalam borang berubah sendiri.
 - **Tahun baharu (contoh 2027)**: tukar `TAHUN: 2026` kepada `TAHUN: 2027` dalam `assets/config.js` dan tukar `?v=` dalam `index.html` & `dashboard.html`. Data 2026 kekal dalam Google Sheet yang sama; pilih tahun dalam dashboard untuk melihat tahun lepas.
 
 ## Struktur fail
