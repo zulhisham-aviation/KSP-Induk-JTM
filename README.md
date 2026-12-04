@@ -1,10 +1,14 @@
 # Sistem Laporan KSP — JTM
 
+**Pautan rasmi**
+- Borang: https://zulhisham-aviation.github.io/ksp-jtm/borang/
+- Dashboard: https://zulhisham-aviation.github.io/ksp-jtm/dashboard/
+
 Borang dalam talian dan dashboard untuk mengumpul **Laporan Kajian Semula Pengurusan (KSP)** daripada Ibu Pejabat dan kampus ADTEC JTM.
 
 | Bahagian | Di mana | Fungsi |
 |---|---|---|
-| Laman web (borang + dashboard) | GitHub Pages (repo `KSP-Induk-JTM`, Public) | Kampus isi borang; urus setia lihat dashboard |
+| Laman web (borang + dashboard) | GitHub Pages (repo `ksp-jtm`, Public) | Kampus isi borang; urus setia lihat dashboard |
 | Data hantaran | Google Sheet dalam Google Drive `zulhisham@jtm.gov.my` | Tempat simpan semua jawapan (PERSENDIRIAN) |
 | Penghubung | Google Apps Script (dalam Google Sheet tersebut) | Terima data borang & hantar ke dashboard |
 
@@ -51,8 +55,8 @@ Semak juga senarai `KAMPUS` dan `HUBUNGI_TELEFON` dalam fail yang sama.
    - Source: **Deploy from a branch**
    - Branch: **main** / **(root)** → **Save**.
 5. Tunggu 1–2 minit. Laman anda akan berada di:
-   - Borang: `https://USERNAME.github.io/KSP-Induk-JTM/`
-   - Dashboard: `https://USERNAME.github.io/KSP-Induk-JTM/dashboard.html`
+   - Borang: `https://USERNAME.github.io/ksp-jtm/borang/`
+   - Dashboard: `https://USERNAME.github.io/ksp-jtm/dashboard/`
 
 ## Langkah 4 — Uji
 
@@ -77,8 +81,10 @@ Semak juga senarai `KAMPUS` dan `HUBUNGI_TELEFON` dalam fail yang sama.
 ## Struktur fail
 
 ```
-index.html          Borang laporan KSP
-dashboard.html      Dashboard urus setia
+index.html          Halaman utama (pilih Borang / Dashboard)
+borang/index.html   Borang laporan KSP
+dashboard/index.html Dashboard urus setia
+dashboard.html      Lencongan lama ke dashboard/
 assets/config.js    Tetapan (URL, tahun, senarai kampus, hubungan)
 assets/schema.js    Struktur soalan borang (ikut templat Excel KSP)
 assets/render.js    Paparan borang/laporan
