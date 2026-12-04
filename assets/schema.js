@@ -207,8 +207,9 @@
           type: "ratio", id: "kpi5", target: 55, pic: "BKKL", total: true, kpi: true, label: "Persijilan Prof.",
           title: "5. Kelulusan pelajar peperiksaan persijilan profesional mencapai 55%",
           parts: [
-            { k: "s1", label: `Sesi 1/${D}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X1)", y: "Bil. pelajar lulus (Y1)" },
-            { k: "s2", label: `Sesi 2/${D}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X2)", y: "Bil. pelajar lulus (Y2)" }
+            // KSP 2026 ikut Excel induk (Sesi 1/2025 & 2/2025); mulai KSP 2027: Sesi 2/(N-2) & 1/(N-1)
+            { k: "s1", label: Y <= 2026 ? `Sesi 1/${D}` : `Sesi 2/${D1}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X1)", y: "Bil. pelajar lulus (Y1)" },
+            { k: "s2", label: Y <= 2026 ? `Sesi 2/${D}` : `Sesi 1/${D}`, list: "Senaraikan persijilan profesional", x: "Bil. pelajar menduduki peperiksaan (X2)", y: "Bil. pelajar lulus (Y2)" }
           ],
           extras: [TINDAKAN]
         },
